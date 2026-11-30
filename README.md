@@ -28,6 +28,17 @@ pip install suba openai-whisper
 
 That's it. One command — no clone, no build step.
 
+Or with Docker (ffmpeg and Whisper included). This fixes every subtitle in a
+library in place:
+
+```bash
+docker run --rm -v /media/movies:/media -v suba-cache:/cache \
+  ghcr.io/xy3/suba batch /media
+```
+
+Image: [`ghcr.io/xy3/suba`](https://github.com/xy3/suba/pkgs/container/suba).
+More in [Docker](#docker) and [Bazarr in Docker](#bazarr-in-docker).
+
 Whisper is optional. Without it (`pip install suba`, no PyTorch), suba aligns
 every subtitle on speech timing alone; with it, same-language subtitles also
 get checked word by word.
