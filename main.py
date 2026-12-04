@@ -3,6 +3,7 @@
 
 import argparse
 import difflib
+import hashlib
 import os
 import re
 import subprocess
@@ -333,6 +334,7 @@ class Decode:
     ):
         self.video_path, self.rate, self.wav_path = video_path, rate, wav_path
         self.start_s, self.duration_s = start_s, duration_s
+        self.stalled = False
         span = duration_s
         if span is None:
             total = media_duration(video_path)
@@ -373,6 +375,7 @@ class Decode:
     def wait(self) -> bool:
         """Wait for all of it; True if there is audio to use."""
         oks = [st.wait() for st in self._streams]
+        self.stalled = any(st.stalled for st in self._streams)
         if len(self._streams) == 1:
             return oks[0]
         try:
@@ -389,7 +392,9 @@ class Decode:
                     self.wav_path,
                     self.rate,
                 )
-                return single.wait()
+                ok = single.wait()
+                self.stalled = single.stalled
+                return ok
             return self._stitch()
         finally:
             self._cleanup()
@@ -692,16 +697,55 @@ def choose_strategy(audio_lang: str | None, sub_lang: str | None) -> str:
 # --------------------------------------------------------------------------- #
 
 
+def _clean(s: str) -> str:
+    return re.sub(r"[^\w\s]", "", s.lower())
+
+
 def text_similarity(a: str, b: str) -> float:
     """Calculate similarity ratio (0–1) between two strings, ignoring punctuation."""
-
-    def clean(s: str) -> str:
-        return re.sub(r"[^\w\s]", "", s.lower())
-
-    a, b = clean(a), clean(b)
+    a, b = _clean(a), _clean(b)
     if not a or not b:
         return 0.0
     return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def _best_text_matches(lines: list[str], combos: list[str], floor: float):
+    """For each line, (score, index) of the first combo text_similarity likes
+    best, or None if nothing reaches `floor`.
+
+    The same answer as scoring every pair, minus most of the work: a feature
+    film is ~1500 lines against a few hundred snippets, and difflib's full
+    ratio is slow.  Its cheap upper bounds (length, then letters in common)
+    rule out most pairs before the full comparison is needed.
+    """
+    a = [_clean(t) for t in lines]
+    best = [None] * len(lines)
+    sm = difflib.SequenceMatcher(None)
+    for j, text in enumerate(combos):
+        b = _clean(text)
+        if not b:
+            continue
+        sm.set_seq2(b)  # difflib caches its analysis of the second string
+        for i, ai in enumerate(a):
+            if not ai:
+                continue
+            bar = floor if best[i] is None else max(floor, best[i][0])
+            sm.set_seq1(ai)
+            # Strictly better than the best so far, as max() would keep the
+            # first of equals; and at least the floor.
+            if best[i] is None:
+                if sm.real_quick_ratio() < bar or sm.quick_ratio() < bar:
+                    continue
+                r = sm.ratio()
+                if r >= bar:
+                    best[i] = (r, j)
+            else:
+                if sm.real_quick_ratio() <= bar or sm.quick_ratio() <= bar:
+                    continue
+                r = sm.ratio()
+                if r > bar:
+                    best[i] = (r, j)
+    return best
 
 
 def token_similarity(a: str, b: str) -> float:
@@ -765,11 +809,23 @@ def line_matches(
                 combos.append((segments[i], text))
 
     lo, hi = seg_start - max_shift, seg_start + seg_dur + max_shift
-    out = []
+    picked = []
     for e in entries:
         text = compress_ws(e["text"])
-        if not (lo <= e["start"] < hi) or len(re.sub(r"\W", "", text)) < MIN_LINE_CHARS:
-            continue
+        if lo <= e["start"] < hi and len(re.sub(r"\W", "", text)) >= MIN_LINE_CHARS:
+            picked.append((e, text))
+    if sim_fn is text_similarity and min_sim > 0:
+        out = []
+        found = _best_text_matches(
+            [t for _, t in picked], [c for _, c in combos], min_sim
+        )
+        for (e, _), got in zip(picked, found):
+            if got is not None:
+                seg = combos[got[1]][0]
+                out.append((e["start"], seg_start + seg["start"], got[0], e, seg))
+        return out
+    out = []
+    for e, text in picked:
         best = max(
             ((sim_fn(text, c), seg) for seg, c in combos),
             default=None,
@@ -933,11 +989,15 @@ def speech_mask_candidates(
     action film modulation scores 0.52 against loudness's -0.09.  So return
     both and let the correlation decide, the same way frame rates are chosen.
     """
-    db = _speech_envelope(path, res)
-    if db is None:
-        return []
+    return _mask_candidates(_speech_envelope(path, res), res)
+
+
+def _mask_candidates(db, res: float = MASK_RESOLUTION):
+    """speech_mask_candidates, from an envelope already measured."""
     import numpy as np
 
+    if db is None or len(db) < 40:
+        return []
     if float(np.percentile(db, 95) - np.percentile(db, 5)) < 3.0:
         return []  # no contrast: silence, or a solid wall of noise
 
@@ -1062,32 +1122,6 @@ FRAME_RATE_SCALES = (
 )
 
 
-def _copy_wav_span(src: str, dst: str, start_s: float, span_s: float) -> bool:
-    """Copy a stretch of an already decoded WAV; False if it can't serve it."""
-    try:
-        with wave.open(src) as r:
-            rate = r.getframerate()
-            if (
-                rate != VAD_SAMPLE_RATE
-                or r.getsampwidth() != 2
-                or r.getnchannels() != 1
-            ):
-                return False
-            first = round(start_s * rate)
-            if first >= r.getnframes():
-                return False
-            r.setpos(first)
-            data = r.readframes(round(span_s * rate))
-    except (wave.Error, OSError, EOFError):
-        return False
-    with wave.open(dst, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes(data)
-    return True
-
-
 def timing_alignment(
     video_path: str,
     entries: list[dict],
@@ -1097,12 +1131,12 @@ def timing_alignment(
     refine: bool = True,
     cuts: bool = True,
     min_ratio: float = 1.4,
-    audio: str | None = None,
+    film=None,
 ):
     """Align on speech rhythm across the whole film.
 
-    `audio` is the film's audio already decoded at VAD_SAMPLE_RATE from 0:00
-    (VoiceReader's), read instead of decoding it again.
+    `film` is what was already heard in it (FilmAudio); without it, the film
+    is read now, or taken from the cache.
 
     Returns (diff, score, peak_ratio, scale, scale_label, parts, conflict); a
     subtitle timestamp maps to video time as `t * scale - diff`, or, when the
@@ -1126,97 +1160,98 @@ def timing_alignment(
     if span < 30.0:
         return None
 
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-        path = tmp.name
-    try:
-        if verbose:
-            print(f"Reading speech from {fmt_time(lo)} to {fmt_time(hi)} …")
-        if audio is None or not _copy_wav_span(audio, path, lo, span):
-            extract_audio(video_path, lo, span, path, rate=VAD_SAMPLE_RATE)
-        candidates = speech_mask_candidates(path)
-        if not candidates:
-            return None
+    if verbose:
+        print(f"Reading speech from {fmt_time(lo)} to {fmt_time(hi)} …")
+    if film is None:
+        film = film_audio(video_path)
+    if film is None:
+        print(
+            f"error: couldn't read enough audio from {video_path}. Try "
+            "playing the file, or check that it has an audio track.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if verbose and film.cached:
+        print(
+            "  (heard this film before: using what suba kept; --no-cache listens again)"
+        )
+    lo, candidates = film.masks(lo, hi)
+    if not candidates:
+        return None
 
-        scales = FRAME_RATE_SCALES if try_scales else FRAME_RATE_SCALES[:1]
-        scaled_cache = {}
-        best, tried = None, []
-        for mask_label, mask in candidates:
-            seg_dur = len(mask) * MASK_RESOLUTION
-            for label, scale in scales:
-                if scale not in scaled_cache:
-                    scaled_cache[scale] = (
-                        entries
-                        if scale == 1.0
-                        else [
-                            {"start": e["start"] * scale, "end": e["end"] * scale}
-                            for e in entries
-                        ]
-                    )
-                found = find_offset_by_timing(
-                    mask, scaled_cache[scale], lo, seg_dur, max_shift
+    scales = FRAME_RATE_SCALES if try_scales else FRAME_RATE_SCALES[:1]
+    scaled_cache = {}
+    best, tried = None, []
+    for mask_label, mask in candidates:
+        seg_dur = len(mask) * MASK_RESOLUTION
+        for label, scale in scales:
+            if scale not in scaled_cache:
+                scaled_cache[scale] = (
+                    entries
+                    if scale == 1.0
+                    else [
+                        {"start": e["start"] * scale, "end": e["end"] * scale}
+                        for e in entries
+                    ]
                 )
-                if found is None:
+            found = find_offset_by_timing(
+                mask, scaled_cache[scale], lo, seg_dur, max_shift
+            )
+            if found is None:
+                continue
+            correction, score, ratio = found
+            tried.append((-correction, score, ratio, scale, label, mask_label, mask))
+            if best is None or score > best[1]:
+                best = tried[-1]
+
+    if best is None:
+        return None
+    if verbose:
+        print(
+            f"  matched on {best[5]} "
+            f"({100 * best[6].mean():.0f}% of frames look like speech)"
+        )
+        if best[3] != 1.0:
+            print(f"  frame-rate conversion detected: {best[4]}")
+    scaled = scaled_cache[best[3]]
+    parts, conflict = [(0, best[0])], None
+    # A recut splits the correlation between two peaks, so the whole-track
+    # score sinks below the usual bar; each part must clear it on its own.
+    if cuts and best[1] >= CUT_FLOOR:
+        parts, conflict = find_cuts(best[6], lo, scaled, best[0], max_shift, min_ratio)
+        # On a recut the split pulls every detector's whole-track score
+        # down, and two can end up within a hair of each other: which one
+        # "wins" is then a coin toss.  Before refusing, look for the cut
+        # with the others too.  A cut must still hold up on both sides.
+        if len(parts) == 1 and conflict is None and best[1] < TIMING_THRESHOLD:
+            for alt in sorted(tried, key=lambda r: -r[1]):
+                if alt is best or alt[1] < CUT_FLOOR:
                     continue
-                correction, score, ratio = found
-                tried.append(
-                    (-correction, score, ratio, scale, label, mask_label, mask)
+                alt_parts, alt_conflict = find_cuts(
+                    alt[6], lo, scaled_cache[alt[3]], alt[0], max_shift, min_ratio
                 )
-                if best is None or score > best[1]:
-                    best = tried[-1]
-
-        if best is None:
-            return None
-        if verbose:
-            print(
-                f"  matched on {best[5]} "
-                f"({100 * best[6].mean():.0f}% of frames look like speech)"
-            )
-            if best[3] != 1.0:
-                print(f"  frame-rate conversion detected: {best[4]}")
-        scaled = scaled_cache[best[3]]
-        parts, conflict = [(0, best[0])], None
-        # A recut splits the correlation between two peaks, so the whole-track
-        # score sinks below the usual bar; each part must clear it on its own.
-        if cuts and best[1] >= CUT_FLOOR:
-            parts, conflict = find_cuts(
-                best[6], lo, scaled, best[0], max_shift, min_ratio
-            )
-            # On a recut the split pulls every detector's whole-track score
-            # down, and two can end up within a hair of each other: which one
-            # "wins" is then a coin toss.  Before refusing, look for the cut
-            # with the others too.  A cut must still hold up on both sides.
-            if len(parts) == 1 and conflict is None and best[1] < TIMING_THRESHOLD:
-                for alt in sorted(tried, key=lambda r: -r[1]):
-                    if alt is best or alt[1] < CUT_FLOOR:
-                        continue
-                    alt_parts, alt_conflict = find_cuts(
-                        alt[6], lo, scaled_cache[alt[3]], alt[0], max_shift, min_ratio
-                    )
-                    if len(alt_parts) > 1 and alt_conflict is None:
-                        best, scaled, parts = alt, scaled_cache[alt[3]], alt_parts
-                        if verbose:
-                            print(f"  the cut shows on {best[5]}")
-                        break
-        if best[1] >= TIMING_THRESHOLD or len(parts) > 1:  # no polish for a refusal
-            voice = voice_frames(wav_chunks(path)) if refine else None
-            if len(parts) > 1:
-                if voice is not None:
-                    parts = sharpen_parts(voice, lo, scaled, parts)
-                if verbose:
-                    describe_cuts(scaled, parts)
-            elif voice is not None:
-                snapped = snap_to_voice(voice, lo, scaled, best[0])
-                if snapped is not None:
+                if len(alt_parts) > 1 and alt_conflict is None:
+                    best, scaled, parts = alt, scaled_cache[alt[3]], alt_parts
                     if verbose:
-                        print(
-                            f"  sharpened on voice activity: {best[0]:+.3f} s → {snapped[0]:+.3f} s"
-                        )
-                    best = (snapped[0], *best[1:])
-                    parts = [(0, snapped[0])]
-        return (*best[:5], parts, conflict)
-    finally:
-        if os.path.exists(path):
-            os.unlink(path)
+                        print(f"  the cut shows on {best[5]}")
+                    break
+    if best[1] >= TIMING_THRESHOLD or len(parts) > 1:  # no polish for a refusal
+        voice = film.voice_between(lo, hi) if refine else None
+        if len(parts) > 1:
+            if voice is not None:
+                parts = sharpen_parts(voice, lo, scaled, parts)
+            if verbose:
+                describe_cuts(scaled, parts)
+        elif voice is not None:
+            snapped = snap_to_voice(voice, lo, scaled, best[0])
+            if snapped is not None:
+                if verbose:
+                    print(
+                        f"  sharpened on voice activity: {best[0]:+.3f} s → {snapped[0]:+.3f} s"
+                    )
+                best = (snapped[0], *best[1:])
+                parts = [(0, snapped[0])]
+    return (*best[:5], parts, conflict)
 
 
 # --------------------------------------------------------------------------- #
@@ -1237,6 +1272,21 @@ def voice_frames(chunks):
     only within a couple of seconds of an answer already found, it gets the
     precision without the risk.
     """
+    return _usable_voice(_voice_verdicts(chunks))
+
+
+def _usable_voice(frames):
+    """A voice track worth sharpening on, as floats; None if it isn't one."""
+    import numpy as np
+
+    if frames is None:
+        return None
+    frames = np.asarray(frames, dtype=np.float64)
+    return frames if len(frames) >= 1000 and 0.02 < frames.mean() < 0.98 else None
+
+
+def _voice_verdicts(chunks):
+    """webrtcvad's raw 0/1 per 10 ms frame (uint8); None without webrtcvad."""
     import numpy as np
 
     if webrtcvad is None:
@@ -1251,8 +1301,7 @@ def voice_frames(chunks):
             vad.is_speech(buf[i * size : (i + 1) * size], VOICE_RATE) for i in range(n)
         )
         buf = buf[n * size :]
-    frames = np.frombuffer(bytes(out), dtype=np.uint8).astype(np.float64)
-    return frames if len(frames) >= 1000 and 0.02 < frames.mean() < 0.98 else None
+    return np.frombuffer(bytes(out), dtype=np.uint8).copy()
 
 
 def wav_chunks(path: str, frames_per_read: int = 1 << 20):
@@ -1267,46 +1316,248 @@ def wav_chunks(path: str, frames_per_read: int = 1 << 20):
             yield chunk
 
 
-class VoiceReader:
-    """Decode the whole film's audio and run the voice detector, in the background.
+# --------------------------------------------------------------------------- #
+# What suba heard in a film, and the cache that keeps it
+# --------------------------------------------------------------------------- #
+
+CACHE_VERSION = 1  # bump when what is kept, or how it is measured, changes
+CACHE_MAX_BYTES = 512 << 20  # oldest entries go past this
+USE_CACHE = True  # --no-cache
+
+
+def cache_dir() -> Path:
+    base = os.environ.get("XDG_CACHE_HOME") or (
+        os.environ.get("LOCALAPPDATA") if os.name == "nt" else None
+    )
+    return Path(base or Path.home() / ".cache") / "suba"
+
+
+def film_key(video_path: str) -> str | None:
+    """The same file, wherever it lives: its size and first and last MiB.
+
+    Cheap even on a network share, and a re-encode, a remux or a different
+    release all change it.  The settings that shape what is kept go in too, so
+    a new suba never reads an old suba's measurements.
+    """
+    h = hashlib.sha256(
+        repr(
+            (
+                CACHE_VERSION,
+                MASK_RESOLUTION,
+                VOICE_RES,
+                VAD_SAMPLE_RATE,
+                SPEECH_LO,
+                SPEECH_HI,
+            )
+        ).encode()
+    )
+    try:
+        size = os.path.getsize(video_path)
+        with open(video_path, "rb") as f:
+            h.update(str(size).encode())
+            h.update(f.read(1 << 20))
+            if size > 2 << 20:
+                f.seek(-(1 << 20), os.SEEK_END)
+                h.update(f.read(1 << 20))
+    except OSError:
+        return None
+    return h.hexdigest()[:32]
+
+
+class FilmAudio:
+    """The speech envelope and voice track of a whole film, from 0:00.
+
+    Small (a few hundred kB for a feature), so it is kept in the cache: the
+    next subtitle for the same film skips decoding altogether.  Everything
+    downstream reads the float16 envelope, cached or not, so a run that hits
+    the cache gives exactly the answer the first run gave.
+    """
+
+    def __init__(self, envelope, voice, cached=False):
+        import numpy as np
+
+        self.envelope = np.asarray(envelope, dtype=np.float16).astype(np.float32)
+        self.voice = None if voice is None else np.asarray(voice, dtype=np.uint8)
+        self.cached = cached
+
+    @property
+    def duration(self) -> float:
+        return len(self.envelope) * MASK_RESOLUTION
+
+    def masks(self, lo: float, hi: float):
+        """(start actually used, speech mask candidates) for lo..hi seconds."""
+        i = max(0, int(round(lo / MASK_RESOLUTION)))
+        j = int(round(hi / MASK_RESOLUTION))
+        return i * MASK_RESOLUTION, _mask_candidates(self.envelope[i:j])
+
+    def voice_between(self, lo: float, hi: float | None = None):
+        if self.voice is None:
+            return None
+        i = max(0, int(round(lo / VOICE_RES)))
+        j = None if hi is None else int(round(hi / VOICE_RES))
+        return _usable_voice(self.voice[i:j])
+
+    @classmethod
+    def hear(cls, wav_path: str):
+        db = _speech_envelope(wav_path, MASK_RESOLUTION)
+        if db is None:
+            return None
+        return cls(db, _voice_verdicts(wav_chunks(wav_path)))
+
+    @classmethod
+    def load(cls, key: str):
+        import numpy as np
+
+        path = cache_dir() / f"{key}.npz"
+        try:
+            with np.load(path, allow_pickle=False) as z:
+                env = z["envelope"]
+                voice = None
+                if "voice" in z.files:
+                    voice = np.unpackbits(z["voice"])[: int(z["voice_len"])]
+            os.utime(path)  # recently used: kept longest
+        except (OSError, KeyError, ValueError, EOFError):
+            return None
+        if env.ndim != 1 or len(env) < 40:
+            return None
+        return cls(env, voice, cached=True)
+
+    def save(self, key: str):
+        import numpy as np
+
+        folder = cache_dir()
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            data = {"envelope": self.envelope.astype(np.float16)}
+            if self.voice is not None:
+                data["voice"] = np.packbits(self.voice)
+                data["voice_len"] = np.array(len(self.voice))
+            tmp = folder / f".{key}.{os.getpid()}.npz"
+            np.savez_compressed(tmp, **data)
+            os.replace(tmp, folder / f"{key}.npz")
+            _prune_cache(folder)
+        except OSError:
+            pass  # a cache that can't be written just isn't one
+
+
+class FilmNotes:
+    """Small facts about a film worth not working out twice: the language
+    Whisper heard, and what it transcribed from a given stretch."""
+
+    def __init__(self, video_path: str):
+        self.key = film_key(video_path) if USE_CACHE else None
+        self.notes = {}
+        if self.key:
+            import json
+
+            path = cache_dir() / f"{self.key}.json"
+            try:
+                notes = json.loads(path.read_text(encoding="utf-8"))
+                os.utime(path)
+            except (OSError, ValueError):
+                notes = {}
+            self.notes = notes if isinstance(notes, dict) else {}
+
+    def get(self, name: str):
+        return self.notes.get(name)
+
+    def put(self, name: str, value):
+        if not self.key:
+            return
+        import json
+
+        self.notes[name] = value
+        folder = cache_dir()
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            tmp = folder / f".{self.key}.{os.getpid()}.json"
+            tmp.write_text(json.dumps(self.notes), encoding="utf-8")
+            os.replace(tmp, folder / f"{self.key}.json")
+            _prune_cache(folder)
+        except OSError:
+            pass
+
+
+def _prune_cache(folder: Path):
+    files = sorted(
+        [*folder.glob("*.npz"), *folder.glob("*.json")],
+        key=lambda f: f.stat().st_mtime,
+    )
+    total = sum(f.stat().st_size for f in files)
+    for f in files:
+        if total <= CACHE_MAX_BYTES:
+            break
+        total -= f.stat().st_size
+        f.unlink(missing_ok=True)
+
+
+class FilmReader:
+    """Hear the whole film in the background, or take it from the cache.
 
     Decoding a feature takes ffmpeg most of a minute, about as long as Whisper
     takes on its sample, so the two run side by side.
     """
 
     def __init__(self, video_path: str):
-        # The same samples, kept for the cut search (speech_mask_candidates).
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-            self.wav_path = tmp.name
-        self._ok = False
-        self._frames = None
-        self._decode = Decode(video_path, VOICE_RATE, self.wav_path)
+        self.video_path = video_path
+        self.key = film_key(video_path) if USE_CACHE else None
+        self._film = None
+        self._decode = None
+        self._stopped = False
+        self._lock = threading.Lock()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
     def _run(self):
         try:
-            self._ok = self._decode.wait()
-            if self._ok:
-                self._frames = voice_frames(wav_chunks(self.wav_path))
+            if self.key:
+                self._film = FilmAudio.load(self.key)
+            if self._film is None:
+                self._film = self._listen()
         except Exception:  # a failed refinement must never sink the sync
-            self._ok = False
+            self._film = None
 
-    def audio(self) -> str | None:
-        """The film's audio as a VOICE_RATE WAV once decoded; None if it failed."""
+    def _listen(self):
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            wav = tmp.name
+        try:
+            with self._lock:
+                if self._stopped:
+                    return None
+                self._decode = Decode(self.video_path, VOICE_RATE, wav)
+            if not self._decode.wait():
+                return None
+            film = FilmAudio.hear(wav)
+            # A stall may have been the network share, not the file: hearing
+            # only part of the film is fine for this run, not for the next.
+            if film is not None and self.key and not self._decode.stalled:
+                film.save(self.key)
+            return film
+        finally:
+            if os.path.exists(wav):
+                os.unlink(wav)
+
+    def film(self):
+        """The FilmAudio once heard; None if the audio couldn't be read."""
         self._thread.join()
-        return self.wav_path if self._ok else None
+        return self._film
 
     def result(self):
-        # No track, no polish.
-        self._thread.join()
-        return self._frames if self._ok else None
+        """The whole film's voice track for sharpening, or None."""
+        film = self.film()
+        return None if film is None else film.voice_between(0.0)
 
     def stop(self):
-        self._decode.stop()
+        with self._lock:
+            self._stopped = True
+            if self._decode is not None:
+                self._decode.stop()
         self._thread.join()
-        if os.path.exists(self.wav_path):
-            os.unlink(self.wav_path)
+
+
+def film_audio(video_path: str):
+    """FilmReader, waited for."""
+    return FilmReader(video_path).film()
 
 
 def snap_to_voice(
@@ -1527,6 +1778,92 @@ def _best_split(mask, t0, entries, diff, max_shift, min_ratio, min_lines):
     return None
 
 
+def _best_segmentation(mask, t0, entries, diff, max_shift, min_ratio, min_lines):
+    """Several cuts at once: [(first_line, diff), ...] with 3+ parts, or None.
+
+    Splitting in two and then splitting again can't find two cuts: whichever
+    single cut comes first leaves one side holding two offsets, and that side
+    fits neither.  So place every cut together, by dynamic programming over
+    the lines, each part on one of the track's strong offsets.  A part must
+    pay for itself (CUT_GAIN), and each must then stand alone.
+    """
+    import numpy as np
+
+    n = len(entries)
+    if n < 3 * min_lines:
+        return None
+    options = [diff] + [
+        d for d in _track_peaks(mask, t0, entries, max_shift) if abs(d - diff) > 2.0
+    ]
+    if len(options) < 3:
+        return None
+    k_opts = len(options)
+    pre = np.zeros((k_opts, n + 1))
+    for o, d in enumerate(options):
+        pre[o, 1:] = np.cumsum(_line_fits(mask, t0, entries, d))
+    base = float(pre[:, n].max())
+    if base <= 0:
+        return None
+
+    neg = -np.inf
+    # tables[p - 1][o, i]: best fit of lines [0, i) in p parts, the last part
+    # on options[o]; links[p - 1][o, i]: where that last part began, and the
+    # option of the part before it.
+    first = np.full((k_opts, n + 1), neg)
+    first[:, min_lines:] = pre[:, min_lines:]
+    tables, links = [first], [None]
+    for _ in range(2, CUT_MAX_PARTS + 1):
+        prev = tables[-1]
+        cur = np.full((k_opts, n + 1), neg)
+        link = np.zeros((k_opts, n + 1, 2), dtype=np.int64)
+        for o in range(k_opts):
+            idx = np.delete(np.arange(k_opts), o)
+            others = prev[idx]
+            arg = others.argmax(axis=0)
+            val = others.max(axis=0) - pre[o]  # option o takes over at line j
+            run_v, run_j = neg, 0
+            for i in range(min_lines, n + 1):
+                j = i - min_lines
+                if val[j] > run_v:
+                    run_v, run_j = val[j], j
+                if run_v > neg:
+                    cur[o, i] = pre[o, i] + run_v
+                    link[o, i] = (run_j, idx[arg[run_j]])
+        tables.append(cur)
+        links.append(link)
+
+    count, best = 0, base
+    for parts in range(3, CUT_MAX_PARTS + 1):
+        total = float(tables[parts - 1][:, n].max())
+        if total >= base * (1 + CUT_GAIN * (parts - 1)) and total > best:
+            count, best = parts, total
+    if not count:
+        return None
+
+    o, i = int(np.argmax(tables[count - 1][:, n])), n
+    bounds = []
+    for level in range(count - 1, 0, -1):
+        j, prev_o = links[level][o, i]
+        bounds.append((int(j), i, options[o]))
+        o, i = int(prev_o), int(j)
+    bounds.append((0, i, options[o]))
+    bounds.reverse()
+
+    found = []
+    for a, b, d in bounds:
+        own = _own_offset(mask, t0, entries[a:b], d, max_shift)
+        if not _stands_alone(own, d, min_ratio):
+            return None
+        found.append([a, b, own[0]])
+    for p in range(1, len(found)):
+        a, k, da = found[p - 1]
+        _, b, db = found[p]
+        found[p - 1][1] = found[p][0] = a + _place_cut(
+            mask, t0, entries[a:b], k - a, da, db, min_lines
+        )
+    return [(a, d) for a, _, d in found]
+
+
 def _collisions(entries, k: int, da: float, db: float) -> int:
     """Lines that would overlap the other part with the cut before line k."""
     first_after = entries[k]["start"] - db
@@ -1581,6 +1918,23 @@ def find_cuts(mask, t0: float, entries, diff: float, max_shift: float, min_ratio
                 break
         else:
             break
+    if len(parts) == 1:
+        many = _best_segmentation(
+            mask, t0, entries, diff, max_shift, min_ratio, min_lines
+        )
+        if many is not None:
+            bounds = [i for i, _ in many[1:]] + [len(entries)]
+            parts = [(i, j, d) for (i, d), j in zip(many, bounds)]
+    # Splitting in two, then each side again, can leave a cut between two runs
+    # on the same offset (a first split in the wrong place): no cut there.
+    merged = []
+    for i, j, d in parts:
+        if merged and abs(merged[-1][2] - d) <= CUT_AGREE:
+            pi, _, pd = merged[-1]
+            merged[-1] = (pi, j, pd if merged[-1][1] - pi >= j - i else d)
+        else:
+            merged.append((i, j, d))
+    parts = merged
 
     conflict = None
     if len(parts) == 1 and len(entries) >= 2 * min_lines:
@@ -1920,7 +2274,7 @@ def batch(argv: list[str]) -> int:
 
 
 def main():
-    global FFMPEG_STALL, DECODE_JOBS
+    global FFMPEG_STALL, DECODE_JOBS, USE_CACHE
     if len(sys.argv) > 1 and sys.argv[1] == "batch":
         sys.exit(batch(sys.argv[2:]))
     ap = argparse.ArgumentParser(
@@ -2027,9 +2381,16 @@ def main():
         help="ffmpeg processes decoding the audio at once; on a spinning hard "
         f"disk 1 may be faster [default: {DECODE_JOBS}, your cores up to 8]",
     )
+    ap.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Neither use nor keep what suba heard in this film (kept in "
+        f"{cache_dir()}, at most {CACHE_MAX_BYTES >> 20} MB)",
+    )
     args = ap.parse_args()
     FFMPEG_STALL = args.ffmpeg_timeout
     DECODE_JOBS = max(1, args.jobs)
+    USE_CACHE = not args.no_cache
 
     # 1. Parse subtitles
     entries = parse_subtitle(args.subtitle)
@@ -2142,29 +2503,65 @@ def main():
         audio_path = tmp.name
 
     # The final sharpening reads the whole film; decode it while Whisper works.
-    voice = None if args.no_refine or webrtcvad is None else VoiceReader(args.video)
+    voice = None if args.no_refine or webrtcvad is None else FilmReader(args.video)
+
+    # A film suba has seen before: the language Whisper heard in this stretch
+    # and what it transcribed are kept, so another subtitle skips Whisper.
+    notes = FilmNotes(args.video)
+    stretch = f"{args.model}:{start_s:.2f}:{duration:.2f}"
+    work = {}
+
+    def sample() -> str:
+        if "sample" not in work:
+            extract_audio(args.video, start_s, duration, audio_path)
+            work["sample"] = audio_path
+        return audio_path
+
+    def whisper_model():
+        if "model" not in work:
+            print(f"Loading Whisper model ({args.model}) …")
+            work["model"] = load_whisper(args.model)
+        return work["model"]
+
+    def transcribe(task: str, language):
+        name = f"whisper:{stretch}:{task}:{language or ''}"
+        kept = notes.get(name)
+        if kept is not None:
+            print("  (transcribed this stretch before: using what suba kept)")
+            return kept
+        res = whisper_model().transcribe(
+            sample(), verbose=False, task=task, language=language
+        )
+        kept = {
+            "language": res.get("language"),
+            "segments": [
+                {"start": float(g["start"]), "end": float(g["end"]), "text": g["text"]}
+                for g in res.get("segments", [])
+            ],
+            # ffmpeg gives whatever was there, which can be less than asked (a
+            # truncated file, a stream that ends early): match on what we got.
+            "duration": wav_duration(audio_path),
+        }
+        notes.put(name, kept)
+        return kept
 
     try:
-        extract_audio(args.video, start_s, duration, audio_path)
-
-        # ffmpeg gives us whatever was there, which can still be less than asked
-        # (a truncated file, a stream that ends early).  Match on what we got.
-        actual = wav_duration(audio_path)
-        if actual and actual < duration - 0.5:
-            print(f"Got {actual:.0f} s of audio (asked for {duration:.0f} s)")
-            duration = actual
-
         # Anything still here needs Whisper: timing alignment already returned.
         segments: list[dict] = []
         result: dict = {}
 
-        print(f"Loading Whisper model ({args.model}) …")
-        model = load_whisper(args.model)
-
         if need_probe:
-            audio_lang = detect_audio_language(model, audio_path)
-            if audio_lang:
-                print(f"Detected audio language: {audio_lang}")
+            # The film's language, as Whisper heard it on an earlier run (any
+            # stretch: another subtitle picks a slightly different one).
+            name = f"language:{args.model}"
+            if notes.get(name):
+                audio_lang = notes.get(name)
+                print(f"Audio language: {audio_lang} (heard on an earlier run)")
+            else:
+                audio_lang = detect_audio_language(whisper_model(), sample())
+                if audio_lang:
+                    notes.put(name, audio_lang)
+                    print(f"Detected audio language: {audio_lang}")
 
         strategy = (
             choose_strategy(audio_lang, sub_lang)
@@ -2191,16 +2588,18 @@ def main():
                     refine=not args.no_refine,
                     cuts=not args.no_cuts,
                     min_ratio=args.min_peak_ratio,
-                    audio=voice.audio() if voice is not None else None,
+                    film=voice.film() if voice is not None else None,
                 ),
             )
             return
 
         task = "translate" if strategy == "translate" else "transcribe"
         print(f"Transcribing with Whisper (task={task}) …")
-        result = model.transcribe(
-            audio_path, verbose=False, task=task, language=audio_lang
-        )
+        result = transcribe(task, audio_lang)
+        actual = result.get("duration")
+        if actual and actual < duration - 0.5:
+            print(f"Got {actual:.0f} s of audio (asked for {duration:.0f} s)")
+            duration = actual
         detected = result.get("language")
         if audio_lang is None and detected:
             audio_lang = detected
@@ -2236,19 +2635,14 @@ def main():
                         refine=not args.no_refine,
                         cuts=not args.no_cuts,
                         min_ratio=args.min_peak_ratio,
-                        audio=voice.audio() if voice is not None else None,
+                        film=voice.film() if voice is not None else None,
                     )
                     report_timing(args, entries, found)
                     return
                 if strategy == "translate":
                     # Only this path needs Whisper again, to get English out.
                     print("Re-running Whisper (task=translate) …")
-                    result = model.transcribe(
-                        audio_path,
-                        verbose=False,
-                        task="translate",
-                        language=audio_lang,
-                    )
+                    result = transcribe("translate", audio_lang)
                     segments = result.get("segments", [])
                     if not segments:
                         print(
@@ -2286,7 +2680,7 @@ def main():
                     refine=not args.no_refine,
                     cuts=not args.no_cuts,
                     min_ratio=args.min_peak_ratio,
-                    audio=voice.audio() if voice is not None else None,
+                    film=voice.film() if voice is not None else None,
                 )
                 report_timing(args, entries, found)
                 return
@@ -2341,7 +2735,7 @@ def main():
         scaled = rescaled(scale)
         if refined is None and not args.no_refine:
             refined, how = (
-                refine_offset(audio_path, scaled, diff, start_s, duration),
+                refine_offset(sample(), scaled, diff, start_s, duration),
                 "waveform",
             )
 
@@ -2368,7 +2762,8 @@ def main():
         # fits the same offset, and split the file where a scene was cut.
         parts, conflict = [(0, diff)], None
         if track is not None and not args.no_cuts:
-            mask = best_mask(speech_mask_candidates(voice.wav_path), 0.0, scaled, diff)
+            film = voice.film()
+            mask = best_mask(film.masks(0.0, film.duration)[1], 0.0, scaled, diff)
             if mask is not None:
                 parts, conflict = find_cuts(
                     mask, 0.0, scaled, diff, args.max_shift, args.min_peak_ratio
@@ -2395,7 +2790,7 @@ def main():
                         refine=not args.no_refine,
                         cuts=not args.no_cuts,
                         min_ratio=args.min_peak_ratio,
-                        audio=voice.audio() if voice is not None else None,
+                        film=voice.film() if voice is not None else None,
                     )
                     report_timing(args, entries, found)
                     return
