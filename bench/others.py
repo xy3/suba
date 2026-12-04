@@ -19,6 +19,7 @@ features.json; only the recut cases run every tool.
 import json
 import os
 import statistics
+import subprocess
 import sys
 from pathlib import Path
 
@@ -266,8 +267,135 @@ def main():
         out["features"].append(row)
         print(json.dumps(row), flush=True)
 
+    # Ad breaks.  A TV recording keeps the adverts the subtitles never had;
+    # subtitles captured from a broadcast keep the gaps the clean release
+    # doesn't.  Four breaks, so the offsets add up past --max-shift.
+    tv = tv_recording()
+    for lang in ("en", "fr"):
+        ref = suba.parse_subtitle(str(F.MEDIA / "charade" / f"charade.{lang}.srt"))
+        on_tv = cuts(ref, 0.0, TV_BREAKS)  # where each line is in the recording
+        for label, stem, video, truth, bad in (
+            (
+                f"Charade, {lang} on a TV recording: four ad breaks left in, +7.3 s",
+                f"ft_tv_{lang}",
+                tv,
+                on_tv,
+                shifted(ref, 7.3, 1.0),
+            ),
+            (
+                f"Charade, {lang} timed for a broadcast: four ad breaks, +7.3 s",
+                f"ft_broadcast_{lang}",
+                F.CHARADE,
+                ref,
+                cuts(ref, 7.3, BROADCAST_BREAKS),
+            ),
+        ):
+            src = WORK / f"{stem}.{lang}.srt"
+            suba.write_subtitle(str(src), bad)
+            row = {"case": label, "kind": "adbreaks", "before": B.score(truth, src)}
+            fresh_row(row, truth, src, video)
+            out["features"].append(row)
+            print(json.dumps(row), flush=True)
+
+    # Two discs' subtitles pasted into one file: the times start over.
+    ref = suba.parse_subtitle(str(F.MEDIA / "charade" / "charade.en.srt"))
+    at = 3300.0
+    joined = [
+        {
+            **e,
+            "start": e["start"] + 7.3 - (at if e["start"] >= at else 0.0),
+            "end": e["end"] + 7.3 - (at if e["start"] >= at else 0.0),
+        }
+        for e in ref
+    ]
+    label = "Charade, en: two discs' subtitles in one file, restarting at 55:00"
+    src = WORK / "ft_joined_en.en.srt"
+    suba.write_subtitle(str(src), joined)
+    row = {"case": label, "kind": "joined", "before": B.score(ref, src)}
+    fresh_row(row, ref, src, F.CHARADE)
+    out["features"].append(row)
+    print(json.dumps(row), flush=True)
+
     (HERE / "others.json").write_text(json.dumps(out, indent=2))
     write_markdown(out)
+
+
+def fresh_row(row, truth, src, video):
+    """Every tool on a case; with --suba-only, others only if it's new."""
+    new_case = row["case"] not in PREV
+    tools = (
+        F.attempt(src, WORK / src.stem, video)
+        if new_case
+        else attempt(src, WORK / src.stem, video)
+    )
+    for name, (dst, code, secs) in tools.items():
+        score_row(row, name, truth, dst, code, secs)
+    if SUBA_ONLY and not new_case:
+        keep_previous(row, ["ffsubsync", *OTHERS])
+    else:
+        for name in OTHERS:
+            score_row(row, name, truth, *other(name, src, video))
+
+
+# Film time and length of each break: in the recording, everything after a
+# break plays that much later.  Cut at pauses, as broadcasters do.
+TV_BREAKS = [(933.0, 150.0), (2091.0, 180.0), (3345.0, 150.0), (4506.5, 180.0)]
+BROADCAST_BREAKS = [(900.0, 150.0), (2100.0, 180.0), (3300.0, 150.0), (4500.0, 180.0)]
+
+
+def tv_recording():
+    """Charade's soundtrack with four ad breaks left in, made once.
+
+    The adverts are Tears of Steel's dialogue and Sita Sings the Blues'
+    songs: talk and music, as real ones are.
+    """
+    dst = F.MEDIA / "charade" / "charade_tv.mka"
+    if dst.exists():
+        return dst
+    ads = [("t", 0, 150), ("s", 600, 780), ("t", 300, 450), ("s", 2400, 2580)]
+    fmt = "aformat=sample_rates=48000:channel_layouts=stereo"
+    graph = [
+        f"[0:a]{fmt},asplit=5[c0][c1][c2][c3][c4]",
+        f"[1:a]{fmt},asplit=2[t0][t1]",
+        f"[2:a]{fmt},asplit=2[s0][s1]",
+    ]
+    edges = [0.0] + [at for at, _ in TV_BREAKS] + [None]
+    order = []
+    for k in range(5):
+        end = f":{edges[k + 1]}" if edges[k + 1] is not None else ""
+        graph.append(f"[c{k}]atrim={edges[k]}{end},asetpts=N/SR/TB[p{k}]")
+        order.append(f"[p{k}]")
+        if k < 4:
+            src, a, b = ads[k]
+            n = sum(1 for x in ads[:k] if x[0] == src)
+            graph.append(f"[{src}{n}]atrim={a}:{b},asetpts=N/SR/TB[ad{k}]")
+            order.append(f"[ad{k}]")
+    graph.append("".join(order) + "concat=n=9:v=0:a=1[out]")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-i",
+            str(F.CHARADE),
+            "-i",
+            str(B.VIDEO),
+            "-i",
+            str(F.MEDIA / "sita" / "sita.mp4"),
+            "-filter_complex",
+            ";".join(graph),
+            "-map",
+            "[out]",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            str(dst),
+        ],
+        check=True,
+    )
+    return dst
 
 
 def write_markdown(out, path=HERE / "others.md"):

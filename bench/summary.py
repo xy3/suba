@@ -21,8 +21,8 @@ FIXED = 0.99  # share of lines within the tolerance for a case to count as fixed
 
 def kind(case):
     c = case["case"]
-    if case.get("kind") == "recut":
-        return "recut"
+    if case.get("kind") in ("recut", "adbreaks", "joined"):
+        return case["kind"]
     if case.get("kind") == "mismatch":
         return "wrong"
     if "CD1" in c:
@@ -41,6 +41,8 @@ ROWS = [
     ("minutes", "Off by a minute or more"),
     ("loud", "Music as loud as the dialogue, or louder"),
     ("recut", "Scenes cut from the video, one or two"),
+    ("adbreaks", "Four TV ad breaks, recorded or broadcast"),
+    ("joined", "Two discs' subtitles in one file"),
     ("wrong", "Another film's subtitles"),
     ("half", 'Half a subtitle file, "CD1"'),
 ]
