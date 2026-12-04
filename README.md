@@ -8,7 +8,7 @@
 
 You downloaded subtitles. The first line pops up during the studio logo. By the third act, characters are reacting to things that haven't happened yet. You've spent 20 minutes in VLC tapping keys and you're 90% sure you made it worse.
 
-Suba rips a minute of audio from a dialogue-heavy part of your video, transcribes it with Whisper, matches the transcription against the subtitle file, and tells you the offset. Then it writes out a corrected SRT so you can stop thinking about this.
+Suba listens to your video, works out when people are talking, and moves the subtitles to match, then writes out a corrected SRT so you can stop thinking about this. It works in any language, on tracks that drift because they were made for a PAL release, and on releases with a scene cut out. When the subtitles are in the language being spoken, Whisper checks the words as well. When suba isn't sure, it leaves your file alone.
 
 ![suba fixing German subtitles that drift against an English film](https://raw.githubusercontent.com/xy3/suba/main/docs/demo.gif)
 
@@ -26,7 +26,9 @@ Or with pip:
 pip install suba openai-whisper
 ```
 
-That's it. One command — no clone, no build step.
+Whisper is optional. Without it (`pip install suba`, no PyTorch), suba aligns
+every subtitle on speech timing alone; with it, same-language subtitles also
+get checked word by word.
 
 Or with Docker (ffmpeg and Whisper included). This fixes every subtitle in a
 library in place:
@@ -38,10 +40,6 @@ docker run --rm -v /media/movies:/media -v suba-cache:/cache \
 
 Image: [`ghcr.io/xy3/suba`](https://github.com/xy3/suba/pkgs/container/suba).
 More in [Docker](#docker) and [Bazarr in Docker](#bazarr-in-docker).
-
-Whisper is optional. Without it (`pip install suba`, no PyTorch), suba aligns
-every subtitle on speech timing alone; with it, same-language subtitles also
-get checked word by word.
 
 ## Use
 
@@ -69,6 +67,10 @@ suba <subtitles> <video> -o <output.srt|vtt>
 | `--no-rescale` | Don't test for PAL/NTSC frame-rate conversions, only a shift |
 | `--min-coverage` | Reject subtitles reaching less than this much of the runtime (default 0.7) |
 | `--no-cuts` | Use one offset for the whole file; don't look for scenes cut from this release |
+| `--ffmpeg-timeout` | Stop ffmpeg if it produces no audio for this many seconds, and carry on with what it read (default 120) |
+| `--jobs` | ffmpeg processes decoding the audio at once (default: your cores, up to 8; on a spinning hard disk 1 may be faster) |
+
+For a whole folder, see [A whole library](#a-whole-library).
 
 ## Different languages
 
@@ -106,7 +108,7 @@ Three things worth knowing about timing mode:
   3h53m movie that costs about 30 seconds end to end, most of it ffmpeg.
 - **It would rather say nothing than lie.** A correct alignment beats every
   other candidate offset by a wide margin — measured at 5-8x on real films,
-  against 1.01x for a subtitle file belonging to a different cut. When the best
+  against 1.01x for a subtitle file belonging to a different film. When the best
   offset only edges out the runner-up, suba refuses instead of handing you a
   confidently wrong answer. `--min-peak-ratio` is the control that matters here;
   `--threshold` barely discriminates in this mode.
@@ -164,7 +166,8 @@ each side on its own:
 
 ```
   cut found at 01:00:04.565: +7.070 s before it, +37.001 s after it
-  The video was cut differently from these subtitles: 1 cut, each part shifted on its own (the offset above is the first part's).
+  The video was cut differently from these subtitles: 1 cut, each part
+  shifted on its own (the offset above is the first part's).
   If that looks wrong, --no-cuts uses one offset for the whole file.
 ```
 
@@ -173,7 +176,9 @@ offset; otherwise another film's subtitles could pass as a "recut" made of
 lucky pieces. If part of the film clearly wants a different offset but no clean
 cut explains it, suba refuses rather than write a file that's half wrong. Lines
 for footage the video doesn't have are dropped, and suba says how many. It
-finds up to three cuts; `--no-cuts` forces a single offset.
+finds up to three cuts; `--no-cuts` forces a single offset. A jump of less
+than a second is not treated as a cut, so a track whose own timing wanders by
+half a second keeps its wander (see [How it compares](#how-it-compares)).
 
 ## Finding the talking
 
@@ -215,119 +220,73 @@ minutes of dialogue can't tell 25→24 fps from 25→23.976 fps. Pass
 
 ## How it compares
 
-[ffsubsync](https://github.com/smacke/ffsubsync) is the established tool, and a
-good one; [alass](https://github.com/kaegi/alass) is the other one people reach
-for, and the one built for split subtitles. All three were run with default
-settings, first on
-[Tears of Steel](https://mango.blender.org/) and its official subtitle tracks,
-broken in known ways so the right answer is exact:
+Four tools, each with its default settings:
+[ffsubsync](https://github.com/smacke/ffsubsync), the established one, and a
+good one; [alass](https://github.com/kaegi/alass), the other one people reach
+for; [lapse](https://github.com/Schwponaco-org/lapse), the newest; and suba.
+They were run on [Tears of Steel](https://mango.blender.org/) (12 min, official
+subtitles in many languages) and two features:
+[Charade](https://commons.wikimedia.org/wiki/File:Charade_(1963).webm) (1963,
+public domain, volunteer tracks timed to that exact file) and
+[Sita Sings the Blues](https://archive.org/details/Sita_Sings_the_Blues) (2008,
+CC-BY-SA, a musical whose dialogue is mostly 1920s jazz recordings). Every
+track was broken in a known way, so the right answer is exact. A case counts as
+fixed when at least 99% of lines land within half a second of the official
+timing.
 
-| Case | Before | suba | ffsubsync | alass |
-|------|--------|------|-----------|-------|
-| en +7.3 s | 0% · 7.30 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.15 s |
-| en -4.1 s | 0% · 4.10 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.15 s |
-| de +7.3 s | 0% · 7.30 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.15 s |
-| it -4.1 s | 0% · 4.10 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.04 s |
-| fr +12.0 s | 0% · 12.00 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.15 s |
-| ru +7.3 s | 0% · 7.30 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.15 s |
-| ja +7.3 s | 0% · 7.30 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.04 s |
-| en PAL drift | 7% · 12.09 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.12 s |
-| de PAL drift | 7% · 12.09 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.12 s |
-| es PAL drift +5 s | 3% · 8.09 s | 100% · 0.06 s | 100% · 0.06 s | 0% · 40.12 s |
-| en +95 s | 0% · 95.00 s | 100% · 0.06 s | 0% · 139.41 s | 0% · 40.15 s |
-| de +95 s | 0% · 95.00 s | 100% · 0.06 s | 0% · 139.41 s | 0% · 40.15 s |
-| en +150 s | 0% · 150.00 s | 100% · 0.06 s | 0% · 179.32 s | 0% · 40.15 s |
-| it +150 s | 0% · 150.00 s | 100% · 0.06 s | 0% · 179.43 s | 0% · 40.15 s |
-| en +7.3 s, loud score | 0% · 7.30 s | 100% · 0.07 s | 100% · 0.08 s | 9% · 48.66 s |
-| de +7.3 s, loud score | 0% · 7.30 s | 100% · 0.07 s | 100% · 0.08 s | 9% · 48.66 s |
-| en +7.3 s, louder score | 0% · 7.30 s | 100% · 0.04 s | 0% · 39.05 s | 0% · 48.70 s |
-| de +7.3 s, louder score | 0% · 7.30 s | 100% · 0.04 s | 0% · 39.05 s | 0% · 48.70 s |
-| Sintel's subtitles (another film), en | — | refused | **wrote a wrong file** | **wrote a wrong file** |
-| Sintel's subtitles (another film), as de | — | refused | **wrote a wrong file** | **wrote a wrong file** |
-| made-up dialogue track, en | — | refused | **wrote a wrong file** | **wrote a wrong file** |
-| first 43% of the track (CD1), en +7.3 s | 0% · 7.30 s | refused | 100% · 0.09 s | 0% · 92.10 s |
-| en recut: +7.3 s, then +27.3 s after 5:00 | 0% · 17.30 s | 100% · 0.06 s | 50% · 9.84 s | 0% · 40.15 s |
-| de recut: +7.3 s, then +27.3 s after 5:00 | 0% · 17.30 s | 100% · 0.06 s | 50% · 9.84 s | 0% · 40.15 s |
-| en recut: +7.3 s, then +67.3 s after 5:00 | 0% · 37.30 s | 100% · 0.06 s | 0% · 22.83 s | 0% · 40.15 s |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-dark.svg">
+  <img alt="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; A scene cut from the video (5): suba 5, ffsubsync 0, alass 1, lapse 2, refused 3; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 9 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 24 s, ffsubsync 67 s, alass 86 s, lapse 22 s" src="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-light.svg">
+</picture>
 
-Cells: share of lines within 0.5 s of the official timing · median error. Median run time: suba 15 s, ffsubsync 7 s, alass 5 s.
+<details>
+<summary>The same table as text</summary>
 
-alass lands about 40 s out on every Tears of Steel track. That looked like a
-setup mistake, so it was rerun with `--no-split`: it landed about two minutes
-out instead. If there's a setting that fixes it, open an issue and the table
-will change.
+| Case | suba | ffsubsync | alass | lapse |
+|------|:---:|:---:|:---:|:---:|
+| Ordinary shifts and PAL drift, 8 languages (16) | 16 | 16 | 4 | 16 |
+| Off by a minute or more (9) | 9 | 0 | 4 | 9 |
+| Music as loud as the dialogue, or louder (4) | 4 | 2 | 0 | 4 |
+| A scene cut from the video (5) | 5 | 0 | 1 | 2, refused 3 |
+| Another film's subtitles (5) | refused 5 | wrong file ×5 | wrong file ×3, couldn't read 2 | refused 5 |
+| Half a subtitle file, "CD1" (1) | refused, file incomplete | synced half, no warning | wrong file | refused, not sure |
+| Median time, 12-minute short | 9 s | 7 s | 7 s | 4 s |
+| Median time, 2-hour feature | 24 s | 67 s | 86 s | 22 s |
 
-### Two full-length films
+</details>
 
-A 12-minute short proves little, so the same test was run on two features:
-[Charade](https://commons.wikimedia.org/wiki/File:Charade_(1963).webm)
-(1963, public domain), with volunteer subtitle tracks timed to that exact file,
-and [Sita Sings the Blues](https://archive.org/details/Sita_Sings_the_Blues)
-(2008, CC-BY-SA), an animated musical whose dialogue is largely 1920s jazz
-recordings, with its community Portuguese translation. On the untouched tracks
-suba and ffsubsync agreed with the stated timing to within 0.3 s.
+Every case, line by line, is in [bench/others.md](bench/others.md). Reading it
+honestly:
 
-| Case | Before | suba | ffsubsync | alass |
-|------|--------|------|-----------|-------|
-| Charade, en +7.3 s | 0% · 7.30 s | 100% · 0.29 s | 100% · 0.29 s | 100% · 0.32 s |
-| Charade, en PAL drift | 0% · 146.59 s | 100% · 0.29 s | 100% · 0.29 s | 100% · 0.32 s |
-| Charade, en +95 s | 0% · 95.00 s | 100% · 0.29 s | 0% · 37.42 s | 100% · 0.32 s |
-| Charade, en +150 s | 0% · 150.00 s | 100% · 0.29 s | 0% · 67.27 s | 100% · 0.32 s |
-| Charade, es +7.3 s | 0% · 7.30 s | 100% · 0.24 s | 100% · 0.25 s | 52% · 0.06 s |
-| Charade, es PAL drift | 0% · 143.48 s | 100% · 0.24 s | 100% · 0.25 s | 52% · 0.03 s |
-| Charade, es +95 s | 0% · 95.00 s | 100% · 0.24 s | 0% · 36.64 s | 52% · 0.06 s |
-| Charade, es +150 s | 0% · 150.00 s | 100% · 0.24 s | 0% · 64.06 s | 52% · 0.06 s |
-| Charade, fr +7.3 s | 0% · 7.30 s | 100% · 0.10 s | 100% · 0.10 s | 100% · 0.23 s |
-| Charade, fr PAL drift | 0% · 145.42 s | 100% · 0.10 s | 100% · 0.11 s | 100% · 0.23 s |
-| Charade, fr +95 s | 0% · 95.00 s | 100% · 0.10 s | 0% · 37.04 s | 100% · 0.23 s |
-| Charade, fr +150 s | 0% · 150.00 s | 100% · 0.10 s | 1% · 66.69 s | 100% · 0.23 s |
-| Sita, pt +7.3 s | 0% · 7.30 s | 100% · 0.04 s | 100% · 0.04 s | 1% · 25.56 s |
-| Sita, pt PAL drift | 0% · 77.86 s | 100% · 0.05 s | 100% · 0.05 s | 62% · 0.12 s |
-| Sita, pt +95 s | 0% · 95.00 s | 100% · 0.04 s | 1% · 34.51 s | 1% · 25.42 s |
-| Night of the Living Dead's subtitles on Charade, en | — | refused | **wrote a wrong file** | couldn't read the file |
-| Night of the Living Dead's subtitles on Charade, as es | — | refused | **wrote a wrong file** | couldn't read the file |
-| Charade, en recut: +7.3 s, then +37.3 s after 60:00 | 0% · 22.30 s | 100% · 0.26 s | 50% · 15.26 s | 31% · 0.85 s |
-| Charade, fr recut: +7.3 s, then +37.3 s after 60:00 | 0% · 37.30 s | 100% · 0.10 s | 50% · 29.87 s | 100% · 0.30 s |
-
-Cells: share of lines within 0.5 s of the official timing · median error. Median run time: suba 63 s, ffsubsync 64 s, alass 59 s.
-
-Reading the tables honestly:
-
-- **Ordinary shifts, other languages, PAL drift:** suba and ffsubsync tie.
-  Every line lands within half a second either way, and the median errors
-  agree to within 0.01 s. Where both say 0.25–0.3 s on Charade, the volunteer
-  track itself is probably that far off. alass gets Charade's English and
-  French tracks right, about half of the Spanish one, and misses Tears of Steel
-  and Sita. On the short film ffsubsync and alass are two to three times
-  faster than suba; on a feature all three take about a minute.
-- **Offsets over a minute** (a different intro, a recap, a studio logo): suba
-  fixed all eleven such cases across three films. ffsubsync left at most 1% of
-  lines right in each, usually further off than before, and raising its
-  `--max-offset-seconds` to 300 didn't change that. alass fixed the four on
-  Charade's English and French tracks.
-- **Music louder than the dialogue:** ffsubsync copes with a loud score, but
-  louder still its voice detection follows the music and lands 39 s out. alass
-  misses both. suba finds the offset by the syllable rhythm of speech rather
-  than loudness, and stays exact. (Whisper hears little under that score, so on
-  some runs the text match can't decide and suba falls back to timing
-  alignment.)
-- **Subtitles for a different video**, including another feature's real
-  subtitles: ffsubsync always writes a file, and alass wrote one for all three
-  it could read. suba refused all five, which in a library run over hundreds of
-  files is the difference between a visible failure and silent damage.
-- **Half a subtitle file:** ffsubsync syncs the half it has; alass lands 92 s
-  out. suba refuses by design, since the result dies mid-film;
-  `--min-coverage 0` makes it align the half too.
-- **Recuts:** made by pushing the second half of a real track 20–60 s later, as
-  if a scene had been cut from the video. suba found every cut and got every
-  line right. ffsubsync can only shift the whole file, so it fixes one half at
-  best. alass got Charade's French track right, at 0.30 s against suba's
-  0.10 s, but not the English one or any on Tears of Steel.
+- **lapse is the closest.** It matched suba on every ordinary, long and loud
+  case and refused every wrong subtitle. On a feature film the two take about
+  the same time; on the short film lapse is twice as fast. It also
+  caught something suba missed: Charade's Spanish track is unevenly timed,
+  about 0.7 s early for the first hour, right for the next half hour, and
+  0.45 s early after that. (Aligning each part on its own confirms it; the
+  English and French tracks, split the same way, agree within 0.15 s.) lapse
+  corrects that. suba applies one offset and keeps the unevenness, because it
+  ignores jumps under a second. Those four cases are left out of the table,
+  since the benchmark scores against the track's own uneven timing. Where suba
+  pulls ahead is the recuts: on the short film lapse wasn't sure and left all
+  three alone, which is safe but not a fix. It also left the half subtitle file
+  alone because it wasn't sure, not because it noticed half was missing.
+- **ffsubsync** ties on ordinary cases. It fails every offset of a minute or
+  more (raising `--max-offset-seconds` to 300 didn't change that), follows the
+  music under the loudest score and lands 39 s out, and always writes a file,
+  even for another film's subtitles. Given half a subtitle file, it syncs the
+  half that's there without a word about the rest, and the subtitles stop
+  mid-film. suba refuses and says the file is incomplete (`--min-coverage 0`
+  aligns the half anyway).
+- **alass** handles Charade's English and French tracks, but lands about 40 s
+  out on every Tears of Steel track. That looked like a setup mistake, so it
+  was rerun with `--no-split`, and landed about two minutes out instead. If
+  there's a setting that fixes it, open an issue and the table will change.
 
 Reproduce them with `bench/fetch.sh && python bench/run.py` and
 `bench/fetch_features.sh && python bench/features.py`, then
-`ALASS=path/to/alass python bench/alass.py` for the alass column and the
-recut cases.
+`ALASS=path/to/alass LAPSE=path/to/lapse python bench/others.py` for alass,
+lapse and the recut cases.
 
 ## A whole library
 
@@ -391,7 +350,7 @@ which is too heavy for that image.
 - Extracts that audio with ffmpeg
 - Transcribes it with Whisper
 - Matches every distinctive subtitle line against what Whisper heard, and only trusts an offset that at least three lines agree on — under a plain shift or a PAL/NTSC speed conversion
-- Sharpens that offset against the whole film's voice track, then shifts (and if needed rescales) every timestamp and writes a fixed SRT
+- Checks the whole film's voice track for a point where the offset jumps (a recut), sharpens each offset against it, then shifts (and if needed rescales) every timestamp and writes a fixed SRT
 
 When the subtitles aren't in the language being spoken, the middle steps change
 — see [Different languages](#different-languages) — but the last one doesn't.
