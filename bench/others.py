@@ -112,6 +112,15 @@ def recut(ref, shift, cut_at, extra):
     ]
 
 
+def cuts(ref, shift, at):
+    """Shifted by `shift`, then by each (time, extra) for lines after time."""
+    out = []
+    for e in ref:
+        add = shift + sum(x for t, x in at if e["start"] >= t)
+        out.append({**e, "start": e["start"] + add, "end": e["end"] + add})
+    return out
+
+
 def shifted(ref, shift, scale):
     return [
         {**e, "start": e["start"] * scale + shift, "end": e["end"] * scale + shift}
@@ -212,6 +221,48 @@ def main():
         if SUBA_ONLY:
             keep_previous(row, ["ffsubsync"])
         run_others(row, ref, src, F.CHARADE)
+        out["features"].append(row)
+        print(json.dumps(row), flush=True)
+
+    # Harder recuts: two scenes cut (a TV rip with its ad breaks taken out
+    # leaves the same pattern), and a cut on top of PAL drift.
+    for lang, label, stem, make in (
+        (
+            "en",
+            "Charade, en two cuts: +7.3 s, +27.3 s after 40:00, +52.3 s after 80:00",
+            "ft_twocuts_en",
+            lambda ref: cuts(ref, 7.3, [(2400.0, 20.0), (4800.0, 25.0)]),
+        ),
+        (
+            "fr",
+            "Charade, fr two cuts: +7.3 s, +27.3 s after 40:00, +52.3 s after 80:00",
+            "ft_twocuts_fr",
+            lambda ref: cuts(ref, 7.3, [(2400.0, 20.0), (4800.0, 25.0)]),
+        ),
+        (
+            "fr",
+            "Charade, fr PAL drift and a cut: +30 s more after 60:00",
+            "ft_palcut_fr",
+            lambda ref: cuts(shifted(ref, 7.3, B.PAL), 0.0, [(3600.0 * B.PAL, 30.0)]),
+        ),
+    ):
+        ref = suba.parse_subtitle(str(F.MEDIA / "charade" / f"charade.{lang}.srt"))
+        src = WORK / f"{stem}.{lang}.srt"
+        suba.write_subtitle(str(src), make(ref))
+        row = {"case": label, "kind": "recut", "before": B.score(ref, src)}
+        new_case = label not in PREV
+        tools = (
+            F.attempt(src, WORK / src.stem, F.CHARADE)
+            if new_case
+            else attempt(src, WORK / src.stem, F.CHARADE)
+        )
+        for name, (dst, code, secs) in tools.items():
+            score_row(row, name, ref, dst, code, secs)
+        if SUBA_ONLY and not new_case:
+            keep_previous(row, ["ffsubsync", *OTHERS])
+        else:
+            for name in OTHERS:
+                score_row(row, name, ref, *other(name, src, F.CHARADE))
         out["features"].append(row)
         print(json.dumps(row), flush=True)
 

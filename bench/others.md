@@ -53,7 +53,10 @@ Median run time: suba 9 s, ffsubsync 7 s, alass 7 s, lapse 4 s.
 | Night of the Living Dead's subtitles on Charade, as es | — | refused | **wrote a wrong file** | couldn't read the file | refused |
 | Charade, en recut: +7.3 s, then +37.3 s after 60:00 | 0% · 22.30 s | 100% · 0.26 s | 50% · 15.26 s | 31% · 0.85 s | 100% · 0.23 s |
 | Charade, fr recut: +7.3 s, then +37.3 s after 60:00 | 0% · 37.30 s | 100% · 0.10 s | 50% · 29.87 s | 100% · 0.30 s | 100% · 0.17 s |
+| Charade, en two cuts: +7.3 s, +27.3 s after 40:00, +52.3 s after 80:00 | 0% · 27.30 s | 100% · 0.28 s | 17% · 17.22 s | 46% · 0.54 s | 97% · 0.22 s |
+| Charade, fr two cuts: +7.3 s, +27.3 s after 40:00, +52.3 s after 80:00 | 0% · 27.30 s | 100% · 0.10 s | 13% · 16.62 s | 46% · 0.57 s | 100% · 0.17 s |
+| Charade, fr PAL drift and a cut: +30 s more after 60:00 | 0% · 119.96 s | 100% · 0.11 s | 50% · 0.13 s | 100% · 0.23 s | 99% · 0.20 s |
 
-Median run time: suba 24 s, ffsubsync 67 s, alass 86 s, lapse 22 s.
+Median run time: suba 23 s, ffsubsync 67 s, alass 76 s, lapse 18 s.
 
 Cells: share of lines within 0.5 s of the official timing · median error. alass 2.0.0 with default settings (split detection and frame-rate guessing on); lapse 2.5.1 with default settings plus `--no-cache` and `--no-embedded`.

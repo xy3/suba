@@ -40,7 +40,7 @@ ROWS = [
     ("ordinary", "Ordinary shifts and PAL drift, 8 languages"),
     ("minutes", "Off by a minute or more"),
     ("loud", "Music as loud as the dialogue, or louder"),
-    ("recut", "A scene cut from the video"),
+    ("recut", "Scenes cut from the video, one or two"),
     ("wrong", "Another film's subtitles"),
     ("half", 'Half a subtitle file, "CD1"'),
 ]
