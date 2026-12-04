@@ -271,6 +271,30 @@ def test_find_cuts_splits_a_recut_track_at_the_cut():
     assert parts[1][1] == pytest.approx(35.0, abs=0.1)
 
 
+def test_find_cuts_finds_two_cuts_at_once():
+    # Three parts: no single cut leaves both sides on one offset, so splitting
+    # in two finds nothing and all the cuts have to be placed together.
+    rng = random.Random(7)
+    video, t = [], 10.0
+    while t < 2400:
+        d = rng.uniform(1.0, 4.0)
+        video.append((t, t + d))
+        t += d + rng.expovariate(1 / 3.0)
+    mask = np.zeros(int(2420 / main.MASK_RESOLUTION))
+    for a, b in video:
+        mask[int(a / main.MASK_RESOLUTION) : int(b / main.MASK_RESOLUTION)] = 1
+    k1, k2 = len(video) // 3, 2 * len(video) // 3
+    subs = [
+        {"start": a + s, "end": b + s, "text": f"line {i}"}
+        for i, (a, b) in enumerate(video)
+        for s in [5.0 + (20.0 if i >= k1 else 0.0) + (25.0 if i >= k2 else 0.0)]
+    ]
+    parts, conflict = main.find_cuts(mask, 0.0, subs, 5.0, 300.0, 1.4)
+    assert conflict is None
+    assert [i for i, _ in parts] == [0, k1, k2]
+    assert [d for _, d in parts] == pytest.approx([5.0, 25.0, 50.0], abs=0.1)
+
+
 def test_find_cuts_leaves_an_ordinary_track_whole():
     _, mask, subs, _ = _recut_track(0.0)
     parts, conflict = main.find_cuts(mask, 0.0, subs, 5.0, 300.0, 1.4)
@@ -357,18 +381,73 @@ def test_seek_error_trusts_the_seek_over_silence():
     assert main._seek_error(silence, silence, rate) == 0
 
 
-def test_copy_wav_span_cuts_the_asked_stretch(tmp_path):
-    import wave
+def _film(seconds=120, seed=0):
+    rng = np.random.default_rng(seed)
+    env = rng.normal(40, 10, int(seconds / main.MASK_RESOLUTION))
+    voice = (rng.random(int(seconds / main.VOICE_RES)) < 0.4).astype(np.uint8)
+    return main.FilmAudio(env, voice)
 
-    rate = main.VAD_SAMPLE_RATE
-    src, dst = tmp_path / "film.wav", tmp_path / "span.wav"
-    samples = np.arange(10 * rate, dtype=np.int16)
-    with wave.open(str(src), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(rate)
-        w.writeframes(samples.tobytes())
-    assert main._copy_wav_span(str(src), str(dst), 2.0, 3.0)
-    got = main._read_pcm(str(dst))
-    assert len(got) == 3 * rate and got[0] == 2 * rate
-    assert not main._copy_wav_span(str(src), str(dst), 20.0, 3.0)  # past the end
+
+def test_film_audio_slices_both_tracks_from_the_same_clock():
+    film = _film()
+    lo, cands = film.masks(10.0, 70.0)
+    assert lo == pytest.approx(10.0)
+    assert cands and all(len(m) == 1200 for _, m in cands)
+    voice = film.voice_between(10.0, 70.0)
+    assert len(voice) == 6000
+    assert np.array_equal(voice, film.voice[1000:7000])
+
+
+def test_cache_round_trip_gives_the_same_film(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    film = _film()
+    film.save("abc")
+    back = main.FilmAudio.load("abc")
+    assert back.cached and not film.cached
+    assert np.array_equal(back.envelope, film.envelope)  # float16 both ways
+    assert np.array_equal(back.voice, film.voice)
+    assert main.FilmAudio.load("missing") is None
+
+
+def test_a_broken_cache_entry_is_a_miss(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    (tmp_path / "suba").mkdir()
+    (tmp_path / "suba" / "bad.npz").write_bytes(b"not a zip")
+    assert main.FilmAudio.load("bad") is None
+
+
+def test_cache_keeps_under_its_cap(tmp_path, monkeypatch):
+    import os
+
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    for i in range(3):
+        _film(seed=i).save(f"f{i}")
+        os.utime(tmp_path / "suba" / f"f{i}.npz", (i, i))  # f0 oldest
+    size = (tmp_path / "suba" / "f0.npz").stat().st_size
+    monkeypatch.setattr(main, "CACHE_MAX_BYTES", 2 * size + size // 2)
+    main._prune_cache(tmp_path / "suba")
+    assert sorted(f.name for f in (tmp_path / "suba").glob("*.npz")) == [
+        "f1.npz",
+        "f2.npz",
+    ]
+
+
+def test_notes_are_kept_per_film(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x" * 5000)
+    notes = main.FilmNotes(str(video))
+    notes.put("language:base", "fr")
+    again = main.FilmNotes(str(video))
+    assert again.get("language:base") == "fr"
+    monkeypatch.setattr(main, "USE_CACHE", False)
+    assert main.FilmNotes(str(video)).get("language:base") is None
+
+
+def test_film_key_follows_the_content_not_the_name(tmp_path):
+    a, b, c = tmp_path / "a.mkv", tmp_path / "b.mkv", tmp_path / "c.mkv"
+    a.write_bytes(b"x" * 5000)
+    b.write_bytes(b"x" * 5000)
+    c.write_bytes(b"x" * 4999 + b"y")
+    assert main.film_key(str(a)) == main.film_key(str(b)) != main.film_key(str(c))
+    assert main.film_key(str(tmp_path / "missing.mkv")) is None

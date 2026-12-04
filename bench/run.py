@@ -108,6 +108,7 @@ def tools(src, prefix, video=VIDEO):
             str(video),
             "-o",
             f"{prefix}.suba.srt",
+            "--no-cache",  # time a first run, like lapse's --no-cache
         ],
         "ffsubsync": [
             "ffsubsync",
