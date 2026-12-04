@@ -295,6 +295,83 @@ def test_find_cuts_finds_two_cuts_at_once():
     assert [d for _, d in parts] == pytest.approx([5.0, 25.0, 50.0], abs=0.1)
 
 
+def _tv_recording(breaks, length=4800.0, seed=11):
+    """A film's speech with ad breaks inserted, and its ad-free subtitles.
+
+    `breaks` is [(film_time, seconds), ...].  The adverts are talk too, so a
+    line put on the wrong side of a break still lands on speech.
+    """
+    rng = random.Random(seed)
+    film, t = [], 10.0
+    while t < length:
+        d = rng.uniform(1.0, 4.0)
+        film.append((t, t + d))
+        t += d + rng.expovariate(1 / 3.0)
+        if any(t - d - 8 < at <= t for at, _ in breaks):
+            t += 8.0  # the dialogue pauses where a break goes
+    total = length + sum(x for _, x in breaks) + 30
+    mask = np.zeros(int(total / main.MASK_RESOLUTION))
+
+    def on_tv(a):
+        return a + sum(x for at, x in breaks if a >= at)
+
+    for a, b in film:
+        mask[
+            int(on_tv(a) / main.MASK_RESOLUTION) : int(on_tv(b) / main.MASK_RESOLUTION)
+        ] = 1
+    for at, x in breaks:  # the adverts: talk of their own
+        u = at + sum(y for bt, y in breaks if bt < at)
+        while u < at + sum(y for bt, y in breaks if bt <= at) - 2:
+            d = rng.uniform(1.0, 3.0)
+            mask[
+                int(u / main.MASK_RESOLUTION) : int((u + d) / main.MASK_RESOLUTION)
+            ] = 1
+            u += d + rng.uniform(0.3, 1.5)
+    subs = [
+        {"start": a + 5.0, "end": b + 5.0, "text": f"line {i}"}
+        for i, (a, b) in enumerate(film)
+    ]
+    firsts = [next(i for i, (a, _) in enumerate(film) if a >= at) for at, _ in breaks]
+    return mask, subs, firsts
+
+
+def test_find_cuts_by_slices_finds_every_ad_break():
+    breaks = [(900.0, 150.0), (2100.0, 180.0), (3300.0, 150.0)]
+    mask, subs, firsts = _tv_recording(breaks)
+    parts = main.find_cuts_by_slices(mask, 0.0, subs, 300.0, 1.4)
+    assert parts is not None
+    assert [i for i, _ in parts] == [0] + firsts
+    # Each break pushes the rest of the film later: the offset adds up past
+    # --max-shift (300 s), though no single jump does.
+    assert [d for _, d in parts] == pytest.approx(
+        [5.0, -145.0, -325.0, -475.0], abs=0.2
+    )
+
+
+def test_find_cuts_by_slices_leaves_an_ordinary_track_alone():
+    mask, subs, _ = _tv_recording([])
+    assert main.find_cuts_by_slices(mask, 0.0, subs, 300.0, 1.4) is None
+
+
+def test_find_cuts_by_slices_refuses_another_films_subtitles():
+    mask, _, _ = _tv_recording([(900.0, 150.0), (2100.0, 180.0)], seed=11)
+    _, other, _ = _tv_recording([], seed=99)
+    assert main.find_cuts_by_slices(mask, 0.0, other, 300.0, 1.4) is None
+
+
+def test_pause_credit_grows_with_the_pause_and_stops():
+    subs = [
+        {"start": 0.0, "end": 1.0},
+        {"start": 2.0, "end": 3.0},  # 1 s pause
+        {"start": 13.0, "end": 14.0},  # 10 s
+        {"start": 114.0, "end": 115.0},  # 100 s: capped
+    ]
+    credit = main._pause_credit(subs, np.ones(4))
+    assert credit[0] == 0.0
+    assert credit[1] < credit[2] < credit[3]
+    assert credit[3] == pytest.approx(main.PAUSE_CAP / 3.0)
+
+
 def test_find_cuts_leaves_an_ordinary_track_whole():
     _, mask, subs, _ = _recut_track(0.0)
     parts, conflict = main.find_cuts(mask, 0.0, subs, 5.0, 300.0, 1.4)
@@ -451,3 +528,26 @@ def test_film_key_follows_the_content_not_the_name(tmp_path):
     c.write_bytes(b"x" * 4999 + b"y")
     assert main.film_key(str(a)) == main.film_key(str(b)) != main.film_key(str(c))
     assert main.film_key(str(tmp_path / "missing.mkv")) is None
+
+
+def test_join_discs_lines_cd2_up_after_cd1():
+    cd1 = [{"start": 10.0 * i, "end": 10.0 * i + 2, "text": f"a{i}"} for i in range(40)]
+    cd2 = [
+        {"start": 5.0 + 10.0 * i, "end": 7.0 + 10.0 * i, "text": f"b{i}"}
+        for i in range(40)
+    ]
+    out, joins = main.join_discs(cd1 + cd2)
+    assert joins == [40]
+    starts = [e["start"] for e in out]
+    assert starts == sorted(starts)
+    assert out[40]["start"] == pytest.approx(out[39]["end"] + 2.0)
+    assert [e["text"] for e in out] == [e["text"] for e in cd1 + cd2]
+
+
+def test_join_discs_leaves_a_stray_line_alone():
+    lines = [
+        {"start": 10.0 * i, "end": 10.0 * i + 2, "text": str(i)} for i in range(80)
+    ]
+    lines[50] = {**lines[50], "start": 3.0, "end": 4.0}  # one mistimed line
+    out, joins = main.join_discs(lines)
+    assert joins == [] and out == lines

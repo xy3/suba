@@ -1235,6 +1235,24 @@ def timing_alignment(
                     if verbose:
                         print(f"  the cut shows on {best[5]}")
                     break
+    # Many cuts (ad breaks): no offset fits enough of the film to show up in
+    # the whole-track search, so align it a few minutes at a time.  Only
+    # where suba would otherwise refuse.
+    if cuts and len(parts) == 1 and (best[1] < TIMING_THRESHOLD or conflict):
+        for alt in sorted(tried, key=lambda r: (r[3] != 1.0, -r[1])):
+            if alt[3] != 1.0 and alt[3] != best[3]:
+                continue
+            many = find_cuts_by_slices(
+                alt[6], lo, scaled_cache[alt[3]], max_shift, min_ratio
+            )
+            if many is not None:
+                best, scaled, parts, conflict = alt, scaled_cache[alt[3]], many, None
+                if verbose:
+                    print(
+                        f"  no one offset fits; aligned a few minutes at a time "
+                        f"on {best[5]}"
+                    )
+                break
     if best[1] >= TIMING_THRESHOLD or len(parts) > 1:  # no polish for a refusal
         voice = film.voice_between(lo, hi) if refine else None
         if len(parts) > 1:
@@ -1714,11 +1732,18 @@ def _line_fits(mask, t0: float, entries, diff: float):
     return out
 
 
-def _own_offset(mask, t0: float, entries, diff: float, max_shift: float):
-    """Align a run of lines on its own: (diff, score, peak_ratio) or None."""
+def _own_offset(
+    mask, t0: float, entries, diff: float, max_shift: float, widen: float = 0.0
+):
+    """Align a run of lines on its own: (diff, score, peak_ratio) or None.
+
+    The audio compared is where the lines land at `diff`, `widen` seconds
+    wider each side: a short run searched far from where it belongs needs
+    the audio it belongs on inside the window.
+    """
     end = t0 + len(mask) * MASK_RESOLUTION
-    a0 = max(t0, entries[0]["start"] - diff - 10.0)
-    a1 = min(end, entries[-1]["end"] - diff + 10.0)
+    a0 = max(t0, entries[0]["start"] - diff - 10.0 - widen)
+    a1 = min(end, entries[-1]["end"] - diff + 10.0 + widen)
     if a1 - a0 < 60.0:
         return None
     i0 = int(round((a0 - t0) / MASK_RESOLUTION))
@@ -1805,14 +1830,46 @@ def _best_segmentation(mask, t0, entries, diff, max_shift, min_ratio, min_lines)
     if base <= 0:
         return None
 
+    tables, links = _segment_tables(pre, min_lines, CUT_MAX_PARTS)
+
+    count, best = 0, base
+    for parts in range(3, CUT_MAX_PARTS + 1):
+        total = float(tables[parts - 1][:, n].max())
+        if total >= base * (1 + CUT_GAIN * (parts - 1)) and total > best:
+            count, best = parts, total
+    if not count:
+        return None
+
+    return _settle_parts(
+        mask,
+        t0,
+        entries,
+        _segment_bounds(tables, links, options, count),
+        max_shift,
+        min_ratio,
+        min_lines,
+    )
+
+
+def _segment_tables(pre, min_lines: int, max_parts: int, bonus=None):
+    """Best fit of the first i lines in p parts, each part on one option.
+
+    `pre[o]` holds prefix sums of every line's fit on option o.  Returns
+    (tables, links): tables[p - 1][o, i] is the best fit of lines [0, i) in
+    p parts, the last on option o; links[p - 1][o, i] is where that last part
+    began, and the option of the part before it.  `bonus[j]`, if given, is
+    credit for a part starting at line j.
+    """
+    import numpy as np
+
+    k_opts, n = pre.shape[0], pre.shape[1] - 1
+    if bonus is None:
+        bonus = np.zeros(n + 1)
     neg = -np.inf
-    # tables[p - 1][o, i]: best fit of lines [0, i) in p parts, the last part
-    # on options[o]; links[p - 1][o, i]: where that last part began, and the
-    # option of the part before it.
     first = np.full((k_opts, n + 1), neg)
     first[:, min_lines:] = pre[:, min_lines:]
     tables, links = [first], [None]
-    for _ in range(2, CUT_MAX_PARTS + 1):
+    for _ in range(2, max_parts + 1):
         prev = tables[-1]
         cur = np.full((k_opts, n + 1), neg)
         link = np.zeros((k_opts, n + 1, 2), dtype=np.int64)
@@ -1820,7 +1877,8 @@ def _best_segmentation(mask, t0, entries, diff, max_shift, min_ratio, min_lines)
             idx = np.delete(np.arange(k_opts), o)
             others = prev[idx]
             arg = others.argmax(axis=0)
-            val = others.max(axis=0) - pre[o]  # option o takes over at line j
+            # option o takes over at line j
+            val = others.max(axis=0) - pre[o] + bonus
             run_v, run_j = neg, 0
             for i in range(min_lines, n + 1):
                 j = i - min_lines
@@ -1832,14 +1890,14 @@ def _best_segmentation(mask, t0, entries, diff, max_shift, min_ratio, min_lines)
         tables.append(cur)
         links.append(link)
 
-    count, best = 0, base
-    for parts in range(3, CUT_MAX_PARTS + 1):
-        total = float(tables[parts - 1][:, n].max())
-        if total >= base * (1 + CUT_GAIN * (parts - 1)) and total > best:
-            count, best = parts, total
-    if not count:
-        return None
+    return tables, links
 
+
+def _segment_bounds(tables, links, options, count: int):
+    """Backtrack the best `count`-part split: [(first, end, diff), ...]."""
+    import numpy as np
+
+    n = tables[0].shape[1] - 1
     o, i = int(np.argmax(tables[count - 1][:, n])), n
     bounds = []
     for level in range(count - 1, 0, -1):
@@ -1848,7 +1906,13 @@ def _best_segmentation(mask, t0, entries, diff, max_shift, min_ratio, min_lines)
         o, i = int(prev_o), int(j)
     bounds.append((0, i, options[o]))
     bounds.reverse()
+    return bounds
 
+
+def _settle_parts(
+    mask, t0, entries, bounds, max_shift, min_ratio, min_lines, pauses: bool = False
+):
+    """Check each part stands alone, then place each cut to the line."""
     found = []
     for a, b, d in bounds:
         own = _own_offset(mask, t0, entries[a:b], d, max_shift)
@@ -1859,7 +1923,7 @@ def _best_segmentation(mask, t0, entries, diff, max_shift, min_ratio, min_lines)
         a, k, da = found[p - 1]
         _, b, db = found[p]
         found[p - 1][1] = found[p][0] = a + _place_cut(
-            mask, t0, entries[a:b], k - a, da, db, min_lines
+            mask, t0, entries[a:b], k - a, da, db, min_lines, pauses=pauses
         )
     return [(a, d) for a, _, d in found]
 
@@ -1873,25 +1937,55 @@ def _collisions(entries, k: int, da: float, db: float) -> int:
     )
 
 
-def _place_cut(mask, t0, entries, k, da, db, min_lines, reach: int = 10):
+def _place_cut(
+    mask, t0, entries, k, da, db, min_lines, reach: int = 10, pauses: bool = False
+):
     """Settle the cut to the line, with both parts' offsets now known.
 
     One line's evidence is weak, and a cut one line out moves that line by the
     whole jump, on top of the lines it then collides with.  So a collision
-    costs as much as two typical lines of evidence.
+    costs as much as two typical lines of evidence.  With `pauses`, a cut in
+    a long pause between lines earns credit too (see _pause_credit).
     """
     import numpy as np
 
     fa = _line_fits(mask, t0, entries, da)
     fb = _line_fits(mask, t0, entries, db)
     cost = 2.0 * float(np.median(np.abs(np.concatenate((fa, fb)))))
+    credit = _pause_credit(entries, fa, fb) if pauses else np.zeros(len(entries) + 1)
     lo, hi = max(min_lines, k - reach), min(len(entries) - min_lines, k + reach)
     return max(
         range(lo, hi + 1),
         key=lambda c: (
-            fa[:c].sum() + fb[c:].sum() - cost * _collisions(entries, c, da, db)
+            fa[:c].sum()
+            + fb[c:].sum()
+            + credit[c]
+            - cost * _collisions(entries, c, da, db)
         ),
     )
+
+
+PAUSE_CAP = 30.0  # s: a pause longer than this earns no more credit
+
+
+def _pause_credit(entries, *fits):
+    """Credit for a cut before each line, growing with the pause before it.
+
+    Ad breaks and cut scenes fall between scenes, where the dialogue
+    pauses.  Near a cut, a line's own evidence is weak: lines past the cut,
+    put on the old offset, land on whatever replaced the scene (an advert
+    full of talk, say) and can fit about as well.  A long pause is evidence
+    the line-by-line fits can't see.  A 10 s pause is worth about three
+    typical lines.
+    """
+    import numpy as np
+
+    unit = float(np.median(np.abs(np.concatenate(fits))))
+    credit = np.zeros(len(entries) + 1)
+    for j in range(1, len(entries)):
+        gap = entries[j]["start"] - entries[j - 1]["end"]
+        credit[j] = unit * min(max(gap, 0.0), PAUSE_CAP) / 3.0
+    return credit
 
 
 def find_cuts(mask, t0: float, entries, diff: float, max_shift: float, min_ratio):
@@ -1949,6 +2043,108 @@ def find_cuts(mask, t0: float, entries, diff: float, max_shift: float, min_ratio
             ):
                 conflict = own[0]
     return [(i, d) for i, _, d in parts], conflict
+
+
+SLICE_LINES = 100  # lines per window when the film is searched in pieces
+SLICE_MAX_PARTS = 10  # a TV hour has four or five ad breaks
+SLICE_MIN_LINES = 20  # a part (a cold open, say) can be this short
+SLICE_MIN_RATIO = 1.2  # enough for a candidate: every part is checked later
+SLICE_PEAKS = 3  # candidates each window puts forward
+
+
+def find_cuts_by_slices(mask, t0: float, entries, max_shift: float, min_ratio):
+    """Many cuts, found window by window: [(first_line, diff), ...] or None.
+
+    Subtitles timed for a broadcast with four ad breaks, or a recording with
+    the breaks left in, have five offsets.  No one offset fits most of the
+    film, so the whole-track search finds nothing worth splitting.  Instead,
+    overlapping windows of lines each suggest an offset, searched within
+    --max-shift of zero and of every offset found so far: the offsets may
+    add up past --max-shift as long as no single jump does.  The cuts
+    between those offsets are then placed together, line by line, and the
+    answer is kept only if every part stands alone.
+    """
+    import numpy as np
+
+    mask = np.asarray(mask, dtype=np.float64)
+    n = len(entries)
+    size = max(SLICE_LINES, n // 12)
+    if n < 2 * size:
+        return None
+    step = size // 2
+    windows = [(a, min(a + size, n)) for a in range(0, n - step, step)]
+
+    end = t0 + len(mask) * MASK_RESOLUTION
+
+    def suggest(a: int, b: int, around: float):
+        """This window's few best offsets within max_shift of `around`."""
+        run = entries[a:b]
+        a0 = max(t0, run[0]["start"] - around - 10.0 - max_shift)
+        a1 = min(end, run[-1]["end"] - around + 10.0 + max_shift)
+        if a1 - a0 < 60.0:
+            return []
+        i0 = int(round((a0 - t0) / MASK_RESOLUTION))
+        i1 = int(round((a1 - t0) / MASK_RESOLUTION))
+        shifted = [
+            {"start": e["start"] - around, "end": e["end"] - around} for e in run
+        ]
+        out = []
+        for d in _track_peaks(mask[i0:i1], a0, shifted, max_shift, SLICE_PEAKS):
+            again = _own_offset(mask, t0, run, around + d, max_shift)
+            if (
+                again is not None
+                and abs(again[0] - around - d) <= CUT_AGREE
+                and again[2] >= SLICE_MIN_RATIO
+            ):
+                out.append(again[0])
+        return out
+
+    centres, options = [0.0], []
+    for _ in range(SLICE_MAX_PARTS):
+        fresh = []
+        for a, b in windows:
+            for c in centres:
+                for got in suggest(a, b, c):
+                    if all(abs(got - d) > CUT_AGREE for d in options + fresh):
+                        fresh.append(got)
+        if not fresh:
+            break
+        options += fresh
+        centres = fresh
+    if len(options) < 2:
+        return None
+
+    k_opts = len(options)
+    fits = np.array([_line_fits(mask, t0, entries, d) for d in options])
+    pre = np.zeros((k_opts, n + 1))
+    pre[:, 1:] = np.cumsum(fits, axis=1)
+    # Each part beyond the first must pay its way: an alass-style penalty, a
+    # share of the best fit any split could reach.
+    penalty = CUT_GAIN * float(np.clip(fits.max(axis=0), 0, None).sum()) / 4
+    parts_max = min(SLICE_MAX_PARTS, n // SLICE_MIN_LINES)
+    credit = _pause_credit(entries, *fits)
+    tables, links = _segment_tables(pre, SLICE_MIN_LINES, parts_max, credit)
+    scores = [float(tables[p][:, n].max()) - penalty * p for p in range(len(tables))]
+    best = int(np.argmax(scores)) + 1
+    if best < 2 or not np.isfinite(scores[best - 1]):
+        return None
+    got = _settle_parts(
+        mask,
+        t0,
+        entries,
+        _segment_bounds(tables, links, options, best),
+        max_shift,
+        min_ratio,
+        SLICE_MIN_LINES,
+        pauses=True,
+    )
+    if got is None:
+        return None
+    merged = []
+    for i, d in got:
+        if not merged or abs(merged[-1][1] - d) > CUT_AGREE:
+            merged.append((i, d))
+    return merged if len(merged) > 1 else None
 
 
 def best_mask(candidates, t0: float, entries, diff: float):
@@ -2081,6 +2277,31 @@ def apply_parts(entries: list[dict], parts, scale: float = 1.0) -> list[dict]:
                 }
             )
     return out
+
+
+DISC_BACK = 60.0  # s: a jump back this far is a restart, not a stray line
+DISC_MIN_LINES = 30  # and the restarted run must be at least this long
+
+
+def join_discs(entries: list[dict]) -> tuple[list[dict], list[int]]:
+    """Undo a file made by pasting CD2's subtitles after CD1's.
+
+    Each disc's subtitles count from its own start, so halfway through the
+    times jump back to near zero.  Move each restarted run to just after the
+    run before it; where the disc really split is then an ordinary cut for
+    the cut search to place.  Returns (entries, indices where a run restarts).
+    """
+    out, joins, lift = [], [], 0.0
+    for i, e in enumerate(entries):
+        if out and e["start"] + lift < out[-1]["start"] - DISC_BACK:
+            ahead = entries[i : i + DISC_MIN_LINES]
+            if len(ahead) == DISC_MIN_LINES and all(
+                x["start"] + lift < out[-1]["start"] for x in ahead
+            ):
+                lift = max(x["end"] for x in out) + 2.0 - e["start"]
+                joins.append(i)
+        out.append({**e, "start": e["start"] + lift, "end": e["end"] + lift})
+    return out, joins
 
 
 def write_output(args, entries: list[dict], diff, scale: float = 1.0) -> None:
@@ -2398,6 +2619,12 @@ def main():
         print("error: no subtitle entries found", file=sys.stderr)
         sys.exit(1)
     print(f"Parsed {len(entries)} subtitle entries")
+    entries, joins = join_discs(entries)
+    for i in joins:
+        print(
+            f"  the times start over at line {i + 1}: two discs' subtitles in "
+            "one file. Lining the second up after the first."
+        )
 
     # A track that stops a third of the way in is one disc of a multi-disc rip,
     # not a subtitle file for this film.  Aligning it would succeed on the part
