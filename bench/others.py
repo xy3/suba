@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
-"""Add alass (https://github.com/kaegi/alass, v2.0.0, default settings) to both
-benchmarks, plus "recut" cases where the shift jumps partway through.
+"""Add alass and lapse to both benchmarks, plus "recut" cases where the shift
+jumps partway through.
+
+    alass 2.0.0   https://github.com/kaegi/alass             default settings
+    lapse 2.5.1   https://github.com/Schwponaco-org/lapse    default settings,
+                  plus --no-cache (so its run times compare: it caches the
+                  speech of every video it has seen) and --no-embedded (sync
+                  on the sound, as the others do; none of these videos has a
+                  subtitle track anyway)
 
 Reuses the suba and ffsubsync results already in results.json and
-features.json; only the new recut cases run all three tools.
+features.json; only the recut cases run every tool.
 
     bench/fetch.sh && bench/fetch_features.sh
-    ALASS=path/to/alass python bench/alass.py     # writes bench/alass.md
+    ALASS=path/to/alass LAPSE=path/to/lapse python bench/others.py
 """
 
 import json
@@ -22,15 +29,47 @@ import run as B  # noqa: E402
 
 suba = B.suba
 ALASS = os.environ.get("ALASS", "alass")
+LAPSE = os.environ.get("LAPSE", "lapse")
 WORK = B.MEDIA / "work-alass"
+OTHERS = ("alass", "lapse")
+# Exit codes that mean "ran and decided"; anything else means it failed.
+# lapse exits 3 when it isn't sure, and then writes nothing at --output.
+DECIDED = {"alass": {0}, "lapse": {0, 3}}
 
 
-def alass(src, video):
-    dst = WORK / f"{src.stem}.alass.srt"
+def command(name, src, video, dst):
+    if name == "alass":
+        return [ALASS, str(video), str(src), str(dst)]
+    return [
+        LAPSE,
+        str(video),
+        str(src),
+        "--output",
+        str(dst),
+        "--no-backup",
+        "--no-sidecar",
+        "--no-cache",
+        "--no-embedded",
+    ]
+
+
+def other(name, src, video):
+    dst = WORK / f"{src.stem}.{name}.srt"
     dst.unlink(missing_ok=True)
-    code, secs, log = B.run([ALASS, str(video), str(src), str(dst)])
+    code, secs, log = B.run(command(name, src, video, dst))
     (WORK / f"{dst.name}.log").write_text(log)
     return dst, code, secs
+
+
+def run_others(row, ref, src, video):
+    for name in OTHERS:
+        score_row(row, name, ref, *other(name, src, video))
+
+
+def mismatch_others(row, src, video):
+    for name in OTHERS:
+        dst, code, secs = other(name, src, video)
+        row[name] = {"wrote_file": dst.exists(), "secs": secs, "code": code}
 
 
 def recut(ref, shift, cut_at, extra):
@@ -70,7 +109,7 @@ def main():
         src = WORK / f"tos_{case.replace(' ', '_').replace(',', '')}.{tag}.srt"
         suba.write_subtitle(str(src), bad)
         row = dict(old[case])
-        score_row(row, "alass", ref, *alass(src, video))
+        run_others(row, ref, src, video)
         out["short"].append(row)
         print(json.dumps(row), flush=True)
 
@@ -83,8 +122,7 @@ def main():
         src = WORK / f"tos_{stem}.srt"
         suba.write_subtitle(str(src), entries)
         row = dict(old[label])
-        dst, code, secs = alass(src, B.VIDEO)
-        row["alass"] = {"wrote_file": dst.exists(), "secs": secs, "code": code}
+        mismatch_others(row, src, B.VIDEO)
         out["short"].append(row)
         print(json.dumps(row), flush=True)
 
@@ -94,7 +132,7 @@ def main():
     src = WORK / "tos_half.en.srt"
     suba.write_subtitle(str(src), shifted(ref, 7.3, 1.0))
     row = dict(old[label])
-    score_row(row, "alass", ref, *alass(src, B.VIDEO))
+    run_others(row, ref, src, B.VIDEO)
     out["short"].append(row)
     print(json.dumps(row), flush=True)
 
@@ -108,7 +146,7 @@ def main():
         row = {"case": label, "kind": "recut", "before": B.score(ref, src)}
         for name, (dst, code, secs) in F.attempt(src, WORK / src.stem, B.VIDEO).items():
             score_row(row, name, ref, dst, code, secs)
-        score_row(row, "alass", ref, *alass(src, B.VIDEO))
+        run_others(row, ref, src, B.VIDEO)
         out["short"].append(row)
         print(json.dumps(row), flush=True)
 
@@ -120,7 +158,7 @@ def main():
         src = WORK / f"ft_{label.replace(' ', '_').replace(',', '')}.{tag}.srt"
         suba.write_subtitle(str(src), shifted(ref, shift, scale))
         row = dict(old[label])
-        score_row(row, "alass", ref, *alass(src, video))
+        run_others(row, ref, src, video)
         out["features"].append(row)
         print(json.dumps(row), flush=True)
 
@@ -128,8 +166,7 @@ def main():
         src = WORK / f"ft_mismatch.{tag}.srt"
         src.write_bytes(path.read_bytes())
         row = dict(old[label])
-        dst, code, secs = alass(src, video)
-        row["alass"] = {"wrote_file": dst.exists(), "secs": secs, "code": code}
+        mismatch_others(row, src, video)
         out["features"].append(row)
         print(json.dumps(row), flush=True)
 
@@ -145,16 +182,16 @@ def main():
             src, WORK / src.stem, F.CHARADE
         ).items():
             score_row(row, name, ref, dst, code, secs)
-        score_row(row, "alass", ref, *alass(src, F.CHARADE))
+        run_others(row, ref, src, F.CHARADE)
         out["features"].append(row)
         print(json.dumps(row), flush=True)
 
-    (HERE / "alass.json").write_text(json.dumps(out, indent=2))
+    (HERE / "others.json").write_text(json.dumps(out, indent=2))
     write_markdown(out)
 
 
-def write_markdown(out, path=HERE / "alass.md"):
-    names = ("suba", "ffsubsync", "alass")
+def write_markdown(out, path=HERE / "others.md"):
+    names = ("suba", "ffsubsync", *OTHERS)
     verdict = {True: "**wrote a wrong file**", False: "refused"}
     lines = []
     for title, rows in (
@@ -164,21 +201,26 @@ def write_markdown(out, path=HERE / "alass.md"):
         lines += [
             f"### {title}",
             "",
-            "| Case | Before | suba | ffsubsync | alass |",
-            "|------|--------|------|-----------|-------|",
+            "| Case | Before | suba | ffsubsync | alass | lapse |",
+            "|------|--------|------|-----------|-------|-------|",
         ]
         for r in rows:
             if r.get("kind") == "mismatch":
                 cells = " | ".join(
                     "couldn't read the file"  # alass stops on a malformed line
-                    if n == "alass" and r[n]["code"] != 0
+                    if n in DECIDED and r[n]["code"] not in DECIDED[n]
                     else verdict[r[n]["wrote_file"]]
                     for n in names
                 )
                 lines.append(f"| {r['case']} | — | {cells} |")
                 continue
             b = r["before"]
-            cells = " | ".join(B.cell(r[n]) for n in names)
+            cells = " | ".join(
+                "failed"
+                if n in DECIDED and r[n]["code"] not in DECIDED[n]
+                else B.cell(r[n])
+                for n in names
+            )
             lines.append(
                 f"| {r['case']} | {100 * b['within']:.0f}% · {b['median']:.2f} s | {cells} |"
             )
@@ -190,7 +232,8 @@ def write_markdown(out, path=HERE / "alass.md"):
         ]
     lines.append(
         f"Cells: share of lines within {B.TOLERANCE} s of the official timing · median error. "
-        "alass 2.0.0 with default settings (split detection and frame-rate guessing on)."
+        "alass 2.0.0 with default settings (split detection and frame-rate guessing on); "
+        "lapse 2.5.1 with default settings plus `--no-cache` and `--no-embedded`."
     )
     path.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
@@ -198,6 +241,6 @@ def write_markdown(out, path=HERE / "alass.md"):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--markdown"]:  # re-render from alass.json
-        write_markdown(json.loads((HERE / "alass.json").read_text()))
+        write_markdown(json.loads((HERE / "others.json").read_text()))
     else:
         main()
