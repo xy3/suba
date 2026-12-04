@@ -287,3 +287,53 @@ def test_apply_parts_maps_each_part_and_drops_lost_footage():
     # the cut scene's line would land at 20 - 5 = 15 s, on top of it.
     out = main.apply_parts(entries, [(0, 5.0), (2, 35.0)])
     assert [(e["text"], e["start"]) for e in out] == [("a", 5.0), ("b", 15.0)]
+
+
+def _fake_ffmpeg(seconds_of_audio, then):
+    """A stand-in for ffmpeg: one second of 16 kHz silence per unit, then
+    `then` (Python code: hang, exit cleanly, or fail)."""
+    code = (
+        "import sys, time\n"
+        f"sys.stdout.buffer.write(bytes({int(32000 * seconds_of_audio)}))\n"
+        "sys.stdout.flush()\n"
+        f"{then}\n"
+    )
+    return [sys.executable, "-c", code]
+
+
+def _wav_seconds(path):
+    import wave
+
+    with wave.open(str(path)) as w:
+        return w.getnframes() / w.getframerate()
+
+
+def test_audio_stream_stops_a_stalled_ffmpeg_and_keeps_what_it_read(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(main, "FFMPEG_STALL", 1.0)
+    wav = tmp_path / "a.wav"
+    stream = main.AudioStream(_fake_ffmpeg(2, "time.sleep(60)"), str(wav), 16000)
+    assert stream.wait()
+    assert stream.stalled
+    assert _wav_seconds(wav) == pytest.approx(2.0)
+    assert "no audio for 1 s" in capsys.readouterr().err
+
+
+def test_audio_stream_reads_a_normal_run_to_the_end(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "FFMPEG_STALL", 5.0)
+    wav = tmp_path / "a.wav"
+    stream = main.AudioStream(
+        _fake_ffmpeg(3, "sys.exit(0)"), str(wav), 16000, consume=lambda c: len(list(c))
+    )
+    assert stream.wait()
+    assert not stream.stalled
+    assert stream.value >= 1
+    assert _wav_seconds(wav) == pytest.approx(3.0)
+
+
+def test_audio_stream_reports_ffmpeg_failing_without_audio(tmp_path):
+    stream = main.AudioStream(
+        _fake_ffmpeg(0, "sys.exit(1)"), str(tmp_path / "a.wav"), 16000
+    )
+    assert not stream.wait()

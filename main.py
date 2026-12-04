@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unicodedata
 import wave
 from pathlib import Path
@@ -141,9 +142,16 @@ def media_duration(path: str) -> float | None:
             check=True,
             capture_output=True,
             text=True,
+            stdin=subprocess.DEVNULL,
+            timeout=FFMPEG_STALL or None,
         ).stdout.strip()
         return float(out)
-    except (subprocess.CalledProcessError, ValueError, OSError):
+    except (
+        subprocess.CalledProcessError,
+        subprocess.TimeoutExpired,
+        ValueError,
+        OSError,
+    ):
         return None
 
 
@@ -157,6 +165,135 @@ def wav_duration(path: str) -> float | None:
         return None
 
 
+# Seconds ffmpeg may go without producing audio before suba gives up on it
+# (--ffmpeg-timeout).  0 waits forever.
+FFMPEG_STALL = 120.0
+
+
+class AudioStream:
+    """ffmpeg decoding a video's audio to mono 16-bit PCM on a background thread.
+
+    The samples are saved as a WAV at `wav_path` and, if `consume` is given,
+    also handed to it as an iterator of byte chunks; its return value ends up
+    in `.value`.
+
+    Some files make ffmpeg spin near their very end: busy, but producing no
+    more audio, forever (seen on DTS-HD and AC-3 tracks on Windows).  A
+    watchdog stops it after FFMPEG_STALL seconds without new audio.  Whatever
+    it decoded until then stays usable: the WAV is closed properly, and
+    `.stalled` says it was cut short.
+    """
+
+    def __init__(self, cmd: list[str], wav_path: str, rate: int, consume=None):
+        self.wav_path = wav_path
+        self.rate = rate
+        self.value = None
+        self.error: Exception | None = None
+        self.stalled = False
+        self.bytes = 0
+        self._consume = consume
+        self._stall = FFMPEG_STALL
+        self._last = time.monotonic()
+        self._proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        self._dog = threading.Thread(target=self._watch, daemon=True)
+        self._dog.start()
+
+    def _run(self):
+        try:
+            stream = self._proc.stdout
+            with wave.open(self.wav_path, "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(self.rate)
+
+                def chunks():
+                    while chunk := stream.read(1 << 16):
+                        self._last = time.monotonic()
+                        self.bytes += len(chunk)
+                        w.writeframes(chunk)
+                        yield chunk
+
+                if self._consume is None:
+                    for _ in chunks():
+                        pass
+                else:
+                    self.value = self._consume(chunks())
+        except Exception as e:  # reported by the caller, never a hang
+            self.error = e
+            self._proc.kill()
+
+    def _watch(self):
+        while True:
+            try:
+                self._proc.wait(timeout=1.0)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+            if self._stall and time.monotonic() - self._last > self._stall:
+                self.stalled = True
+                self._proc.kill()
+                return
+
+    @property
+    def seconds(self) -> float:
+        return self.bytes / (2 * self.rate)
+
+    def wait(self) -> bool:
+        """Wait for the end of the audio; True if there is audio to use."""
+        self._thread.join()
+        self._proc.wait()
+        self._dog.join()
+        if self.stalled:
+            print(
+                f"warning: ffmpeg produced no audio for {self._stall:g} s, "
+                f"{fmt_time(self.seconds)} into what it was asked to read; "
+                "stopped it, and carrying on with what it read.",
+                file=sys.stderr,
+            )
+        ok = self._proc.returncode == 0 or self.stalled
+        return ok and self.error is None and self.bytes > 0
+
+    def stop(self):
+        if self._proc.poll() is None:
+            self._proc.kill()
+        self._proc.wait()
+        self._thread.join()
+
+
+def ffmpeg_pcm(video_path: str, rate: int, start_s: float = 0.0, duration_s=None):
+    """The ffmpeg command for a mono 16-bit PCM stream on stdout."""
+    # Seeking to 0 is not a no-op: in a file whose video starts a little after
+    # its audio (common in WebM), ffmpeg lines up on the video and drops the
+    # first ~80 ms of sound, skewing every timestamp.  Only seek when needed.
+    seek = ["-ss", str(start_s)] if start_s > 0 else []
+    limit = ["-t", str(duration_s)] if duration_s is not None else []
+    return [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        *seek,
+        *limit,
+        "-i",
+        video_path,
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        str(rate),
+        "-f",
+        "s16le",
+        "-",
+    ]
+
+
 def extract_audio(
     video_path: str,
     start_s: float,
@@ -168,32 +305,20 @@ def extract_audio(
 
     Whisper wants 16 kHz.  The speech mask only needs enough bandwidth for the
     voice band, so it asks for 8 kHz and halves the bytes on a feature film.
+    Exits with an error, rather than hanging or crashing, if ffmpeg yields no
+    audio at all.
     """
-    # Seeking to 0 is not a no-op: in a file whose video starts a little after
-    # its audio (common in WebM), ffmpeg lines up on the video and drops the
-    # first ~80 ms of sound, skewing every timestamp.  Only seek when needed.
-    seek = ["-ss", str(start_s)] if start_s > 0 else []
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            *seek,
-            "-t",
-            str(duration_s),
-            "-i",
-            video_path,
-            "-vn",
-            "-acodec",
-            "pcm_s16le",
-            "-ar",
-            str(rate),
-            "-ac",
-            "1",
-            output_path,
-        ],
-        check=True,
-        capture_output=True,
+    stream = AudioStream(
+        ffmpeg_pcm(video_path, rate, start_s, duration_s), output_path, rate
     )
+    if not stream.wait():
+        print(
+            f"error: ffmpeg couldn't read any audio from {video_path} "
+            f"(from {fmt_time(start_s)}). Try playing that part of the file, "
+            "or check that it has an audio track.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 # --------------------------------------------------------------------------- #
@@ -946,60 +1071,22 @@ class VoiceReader:
     """
 
     def __init__(self, video_path: str):
-        self.frames = None
         # The same samples, kept for the cut search (speech_mask_candidates).
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             self.wav_path = tmp.name
-        self._proc = subprocess.Popen(
-            [
-                "ffmpeg",
-                "-nostdin",
-                "-v",
-                "error",
-                "-i",
-                video_path,
-                "-vn",
-                "-ac",
-                "1",
-                "-ar",
-                str(VOICE_RATE),
-                "-f",
-                "s16le",
-                "-",
-            ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+        self._stream = AudioStream(
+            ffmpeg_pcm(video_path, VOICE_RATE),
+            self.wav_path,
+            VOICE_RATE,
+            consume=voice_frames,
         )
-        self._thread = threading.Thread(target=self._run, daemon=True)
-        self._thread.start()
-
-    def _run(self):
-        try:
-            stream = self._proc.stdout
-            with wave.open(self.wav_path, "wb") as w:
-                w.setnchannels(1)
-                w.setsampwidth(2)
-                w.setframerate(VOICE_RATE)
-
-                def chunks():
-                    while chunk := stream.read(1 << 20):
-                        w.writeframes(chunk)
-                        yield chunk
-
-                self.frames = voice_frames(chunks())
-        except Exception:  # a failed refinement must never sink the sync
-            self.frames = None
 
     def result(self):
-        self._thread.join()
-        self._proc.wait()
-        return self.frames if self._proc.returncode == 0 else None
+        # A failed refinement must never sink the sync: no track, no polish.
+        return self._stream.value if self._stream.wait() else None
 
     def stop(self):
-        if self._proc.poll() is None:
-            self._proc.kill()
-        self._proc.wait()
-        self._thread.join()
+        self._stream.stop()
         if os.path.exists(self.wav_path):
             os.unlink(self.wav_path)
 
@@ -1615,6 +1702,7 @@ def batch(argv: list[str]) -> int:
 
 
 def main():
+    global FFMPEG_STALL
     if len(sys.argv) > 1 and sys.argv[1] == "batch":
         sys.exit(batch(sys.argv[2:]))
     ap = argparse.ArgumentParser(
@@ -1705,7 +1793,16 @@ def main():
         default=1.4,
         help="How far the best timing offset must beat the runner-up [default: 1.4]",
     )
+    ap.add_argument(
+        "--ffmpeg-timeout",
+        type=float,
+        default=FFMPEG_STALL,
+        metavar="SECONDS",
+        help="Stop ffmpeg if it produces no audio for this long, and carry on "
+        f"with what it read [default: {FFMPEG_STALL:g}; 0 waits forever]",
+    )
     args = ap.parse_args()
+    FFMPEG_STALL = args.ffmpeg_timeout
 
     # 1. Parse subtitles
     entries = parse_subtitle(args.subtitle)
