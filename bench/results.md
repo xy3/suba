@@ -23,4 +23,4 @@
 | made-up dialogue track, en | — | refused | **wrote a wrong file** |
 | first 43% of the track (CD1), en +7.3 s | 0% · 7.30 s | refused | 100% · 0.09 s |
 
-Cells: share of lines within 0.5 s of the official timing · median error. Median run time: suba 9 s, ffsubsync 7 s.
+Cells: share of lines within 0.5 s of the official timing · median error. Median run time: suba 8 s, ffsubsync 7 s.
