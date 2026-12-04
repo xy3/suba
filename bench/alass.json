@@ -1,0 +1,1622 @@
+{
+  "short": [
+    {
+      "case": "en +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 23.840198755264282,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 7.211225748062134,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.17335319519043,
+        "code": 0
+      }
+    },
+    {
+      "case": "en -4.1 s",
+      "before": {
+        "within": 0.0,
+        "median": 4.100000000000023,
+        "worst": 4.100000000000023,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 22.284865617752075,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 6.921200275421143,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 4.29481315612793,
+        "code": 0
+      }
+    },
+    {
+      "case": "de +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 13.01480746269226,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 6.766848087310791,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": 275.249,
+          "dropped": 0
+        },
+        "secs": 5.147070407867432,
+        "code": 0
+      }
+    },
+    {
+      "case": "it -4.1 s",
+      "before": {
+        "within": 0.0,
+        "median": 4.100000000000023,
+        "worst": 4.100000000000023,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 13.77861475944519,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 6.005176067352295,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.035499999999985,
+          "worst": 275.249,
+          "dropped": 0
+        },
+        "secs": 5.257313013076782,
+        "code": 0
+      }
+    },
+    {
+      "case": "fr +12.0 s",
+      "before": {
+        "within": 0.0,
+        "median": 12.0,
+        "worst": 12.0,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 13.626028537750244,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 6.863101482391357,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.204624891281128,
+        "code": 0
+      }
+    },
+    {
+      "case": "ru +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 12.892889976501465,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 6.65544319152832,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.164487838745117,
+        "code": 0
+      }
+    },
+    {
+      "case": "ja +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 13.723933219909668,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 6.080138206481934,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.035499999999985,
+          "worst": 275.249,
+          "dropped": 0
+        },
+        "secs": 5.288169622421265,
+        "code": 0
+      }
+    },
+    {
+      "case": "en PAL drift",
+      "before": {
+        "within": 0.06578947368421052,
+        "median": 12.086500000000001,
+        "worst": 22.182999999999993,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.057999999999992724,
+          "worst": 0.058000000000006935,
+          "dropped": 0
+        },
+        "secs": 19.059929132461548,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.06200000000001182,
+          "worst": 0.06300000000000239,
+          "dropped": 0
+        },
+        "secs": 6.802403211593628,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.120000000000005,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.188307762145996,
+        "code": 0
+      }
+    },
+    {
+      "case": "de PAL drift",
+      "before": {
+        "within": 0.06578947368421052,
+        "median": 12.086500000000001,
+        "worst": 22.182999999999993,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.06299999999998818,
+          "worst": 0.06300000000000239,
+          "dropped": 0
+        },
+        "secs": 13.653191328048706,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.06200000000001182,
+          "worst": 0.06300000000000239,
+          "dropped": 0
+        },
+        "secs": 6.835262060165405,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.120000000000005,
+          "worst": 275.249,
+          "dropped": 0
+        },
+        "secs": 5.3005053997039795,
+        "code": 0
+      }
+    },
+    {
+      "case": "es PAL drift +5 s",
+      "before": {
+        "within": 0.02631578947368421,
+        "median": 8.086500000000001,
+        "worst": 18.182999999999993,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.06399999999999295,
+          "worst": 0.06400000000002137,
+          "dropped": 0
+        },
+        "secs": 14.480490684509277,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.06299999999998818,
+          "worst": 0.06400000000002137,
+          "dropped": 0
+        },
+        "secs": 6.670207738876343,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.120000000000005,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.134572505950928,
+        "code": 0
+      }
+    },
+    {
+      "case": "en +95 s",
+      "before": {
+        "within": 0.0,
+        "median": 95.0,
+        "worst": 95.0,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 36.05056595802307,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 139.4105,
+          "worst": 149.68100000000004,
+          "dropped": 0
+        },
+        "secs": 6.898476600646973,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 4.173856973648071,
+        "code": 0
+      }
+    },
+    {
+      "case": "de +95 s",
+      "before": {
+        "within": 0.0,
+        "median": 95.0,
+        "worst": 95.0,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 13.235975980758667,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 139.4105,
+          "worst": 149.68100000000004,
+          "dropped": 0
+        },
+        "secs": 6.855289459228516,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": 275.249,
+          "dropped": 0
+        },
+        "secs": 5.208054304122925,
+        "code": 0
+      }
+    },
+    {
+      "case": "en +150 s",
+      "before": {
+        "within": 0.0,
+        "median": 150.0,
+        "worst": 150.0,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 27.796538591384888,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 179.3195,
+          "worst": 179.56600000000003,
+          "dropped": 0
+        },
+        "secs": 6.9295814037323,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.318011045455933,
+        "code": 0
+      }
+    },
+    {
+      "case": "it +150 s",
+      "before": {
+        "within": 0.0,
+        "median": 150.0,
+        "worst": 150.0,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.060000000000002274,
+          "dropped": 0
+        },
+        "secs": 13.948507308959961,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 179.4295,
+          "worst": 179.67600000000004,
+          "dropped": 0
+        },
+        "secs": 6.87509822845459,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15299999999999,
+          "worst": 275.249,
+          "dropped": 0
+        },
+        "secs": 5.382183790206909,
+        "code": 0
+      }
+    },
+    {
+      "case": "en +7.3 s, loud score",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.06999999999999318,
+          "worst": 0.07000000000005002,
+          "dropped": 0
+        },
+        "secs": 28.696460008621216,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.07999999999999119,
+          "worst": 0.08000000000004093,
+          "dropped": 0
+        },
+        "secs": 6.404994249343872,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.09210526315789473,
+          "median": 48.66000000000001,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.8553831577301025,
+        "code": 0
+      }
+    },
+    {
+      "case": "de +7.3 s, loud score",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.06999999999999318,
+          "worst": 0.07000000000005002,
+          "dropped": 0
+        },
+        "secs": 14.563028335571289,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.07999999999999119,
+          "worst": 0.08000000000004093,
+          "dropped": 0
+        },
+        "secs": 6.963988304138184,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.09210526315789473,
+          "median": 48.66000000000001,
+          "worst": 279.539,
+          "dropped": 0
+        },
+        "secs": 5.888536214828491,
+        "code": 0
+      }
+    },
+    {
+      "case": "en +7.3 s, louder score",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.04000000000001336,
+          "worst": 0.040000000000020464,
+          "dropped": 0
+        },
+        "secs": 38.296464920043945,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 39.04849999999999,
+          "worst": Infinity,
+          "dropped": 2
+        },
+        "secs": 6.32102108001709,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 48.69500000000001,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.428365230560303,
+        "code": 0
+      }
+    },
+    {
+      "case": "de +7.3 s, louder score",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.04000000000001336,
+          "worst": 0.040000000000020464,
+          "dropped": 0
+        },
+        "secs": 15.213296175003052,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 39.04849999999999,
+          "worst": Infinity,
+          "dropped": 2
+        },
+        "secs": 7.299762964248657,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 48.69500000000001,
+          "worst": 209.47900000000004,
+          "dropped": 0
+        },
+        "secs": 5.8247058391571045,
+        "code": 0
+      }
+    },
+    {
+      "case": "Sintel's subtitles (another film), en",
+      "kind": "mismatch",
+      "suba": {
+        "wrote_file": false,
+        "secs": 43.60092854499817,
+        "code": 1
+      },
+      "ffsubsync": {
+        "wrote_file": true,
+        "secs": 6.973138809204102,
+        "code": 0
+      },
+      "alass": {
+        "wrote_file": true,
+        "secs": 5.239186763763428,
+        "code": 0
+      }
+    },
+    {
+      "case": "Sintel's subtitles (another film), as de",
+      "kind": "mismatch",
+      "suba": {
+        "wrote_file": false,
+        "secs": 14.14463496208191,
+        "code": 1
+      },
+      "ffsubsync": {
+        "wrote_file": true,
+        "secs": 6.089987516403198,
+        "code": 0
+      },
+      "alass": {
+        "wrote_file": true,
+        "secs": 5.198076963424683,
+        "code": 0
+      }
+    },
+    {
+      "case": "made-up dialogue track, en",
+      "kind": "mismatch",
+      "suba": {
+        "wrote_file": false,
+        "secs": 31.21860671043396,
+        "code": 1
+      },
+      "ffsubsync": {
+        "wrote_file": true,
+        "secs": 6.899632453918457,
+        "code": 0
+      },
+      "alass": {
+        "wrote_file": true,
+        "secs": 5.151661396026611,
+        "code": 0
+      }
+    },
+    {
+      "case": "first 43% of the track (CD1), en +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000011,
+        "worst": 7.300000000000011,
+        "dropped": 0
+      },
+      "suba": {
+        "score": null,
+        "secs": 2.3442864418029785,
+        "code": 1
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.08700000000000685,
+          "worst": 0.12299999999999045,
+          "dropped": 0
+        },
+        "secs": 6.627993106842041,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 92.10100000000001,
+          "worst": 480.102,
+          "dropped": 0
+        },
+        "secs": 5.223934650421143,
+        "code": 0
+      }
+    },
+    {
+      "case": "en recut: +7.3 s, then +27.3 s after 5:00",
+      "kind": "recut",
+      "before": {
+        "within": 0.0,
+        "median": 17.299999999999983,
+        "worst": 27.30000000000001,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.07000000000000028,
+          "dropped": 0
+        },
+        "secs": 32.730544567108154,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.5,
+          "median": 9.841000000000008,
+          "worst": 19.646000000000015,
+          "dropped": 0
+        },
+        "secs": 6.891641139984131,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.1525,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.271982192993164,
+        "code": 0
+      }
+    },
+    {
+      "case": "de recut: +7.3 s, then +27.3 s after 5:00",
+      "kind": "recut",
+      "before": {
+        "within": 0.0,
+        "median": 17.299999999999983,
+        "worst": 27.30000000000001,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.07000000000000028,
+          "dropped": 0
+        },
+        "secs": 14.08146333694458,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.5,
+          "median": 9.841000000000008,
+          "worst": 19.646000000000015,
+          "dropped": 0
+        },
+        "secs": 6.71773886680603,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.1525,
+          "worst": 275.249,
+          "dropped": 0
+        },
+        "secs": 5.362992286682129,
+        "code": 0
+      }
+    },
+    {
+      "case": "en recut: +7.3 s, then +67.3 s after 5:00",
+      "kind": "recut",
+      "before": {
+        "within": 0.0,
+        "median": 37.29999999999998,
+        "worst": 67.30000000000001,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.060000000000002274,
+          "worst": 0.07000000000000028,
+          "dropped": 0
+        },
+        "secs": 22.64681124687195,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 22.82800000000001,
+          "worst": Infinity,
+          "dropped": 3
+        },
+        "secs": 7.019264459609985,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.0,
+          "median": 40.15199999999999,
+          "worst": Infinity,
+          "dropped": 1
+        },
+        "secs": 5.375134229660034,
+        "code": 0
+      }
+    }
+  ],
+  "features": [
+    {
+      "case": "Charade, en +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000182,
+        "worst": 7.300000000000182,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.28899999999998727,
+          "worst": 0.2890000000006694,
+          "dropped": 0
+        },
+        "secs": 66.51175236701965,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2899999999999636,
+          "worst": 0.2900000000008731,
+          "dropped": 0
+        },
+        "secs": 68.67990326881409,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.3209999999999127,
+          "worst": 0.3210000000008222,
+          "dropped": 0
+        },
+        "secs": 59.859007596969604,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, en PAL drift",
+      "before": {
+        "within": 0.0,
+        "median": 146.58999999999992,
+        "worst": 277.067,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2899999999999636,
+          "worst": 0.29100000000016735,
+          "dropped": 0
+        },
+        "secs": 66.58213591575623,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.29200000000003,
+          "worst": 0.2930000000005748,
+          "dropped": 0
+        },
+        "secs": 68.57522249221802,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.3209999999999127,
+          "worst": 0.3220000000001164,
+          "dropped": 0
+        },
+        "secs": 60.187891244888306,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, en +95 s",
+      "before": {
+        "within": 0.0,
+        "median": 95.0,
+        "worst": 95.00000000000045,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.29300000000000637,
+          "worst": 0.2930000000005748,
+          "dropped": 0
+        },
+        "secs": 65.1129801273346,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 37.42100000000005,
+          "worst": 40.79399999999998,
+          "dropped": 0
+        },
+        "secs": 64.765625,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.3209999999999127,
+          "worst": 0.3210000000008222,
+          "dropped": 0
+        },
+        "secs": 60.38951826095581,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, en +150 s",
+      "before": {
+        "within": 0.0,
+        "median": 150.0,
+        "worst": 150.00000000000045,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2880000000000109,
+          "worst": 0.28800000000046566,
+          "dropped": 0
+        },
+        "secs": 63.51097536087036,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.004201680672268907,
+          "median": 67.26950000000011,
+          "worst": 177.8119999999999,
+          "dropped": 0
+        },
+        "secs": 65.39407396316528,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.3209999999999127,
+          "worst": 0.3210000000008222,
+          "dropped": 0
+        },
+        "secs": 61.989498138427734,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, es +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000182,
+        "worst": 7.300000000000182,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.23999999999978172,
+          "worst": 0.24000000000069122,
+          "dropped": 0
+        },
+        "secs": 64.30232214927673,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.25,
+          "worst": 0.25,
+          "dropped": 0
+        },
+        "secs": 63.78499674797058,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.5247101891397193,
+          "median": 0.06000000000040018,
+          "worst": Infinity,
+          "dropped": 20
+        },
+        "secs": 62.6374785900116,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, es PAL drift",
+      "before": {
+        "within": 0.0,
+        "median": 143.48199999999997,
+        "worst": 277.04100000000017,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.24299999999993815,
+          "worst": 0.2430000000003929,
+          "dropped": 0
+        },
+        "secs": 63.0947585105896,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2520000000000664,
+          "worst": 0.2530000000006112,
+          "dropped": 0
+        },
+        "secs": 63.817097187042236,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.5247101891397193,
+          "median": 0.03099999999994907,
+          "worst": Infinity,
+          "dropped": 20
+        },
+        "secs": 64.32905864715576,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, es +95 s",
+      "before": {
+        "within": 0.0,
+        "median": 95.0,
+        "worst": 95.00000000000045,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.23999999999978172,
+          "worst": 0.24000000000069122,
+          "dropped": 0
+        },
+        "secs": 63.271876096725464,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 36.636999999999716,
+          "worst": 40.081999999999994,
+          "dropped": 0
+        },
+        "secs": 63.65169978141785,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.5247101891397193,
+          "median": 0.06000000000040018,
+          "worst": Infinity,
+          "dropped": 20
+        },
+        "secs": 60.5348961353302,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, es +150 s",
+      "before": {
+        "within": 0.0,
+        "median": 150.0,
+        "worst": 150.00000000000045,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.23999999999978172,
+          "worst": 0.24000000000069122,
+          "dropped": 0
+        },
+        "secs": 63.15581297874451,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.004881025015253203,
+          "median": 64.05799999999999,
+          "worst": 176.51400000000012,
+          "dropped": 0
+        },
+        "secs": 63.829912424087524,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.5247101891397193,
+          "median": 0.06000000000040018,
+          "worst": Infinity,
+          "dropped": 20
+        },
+        "secs": 59.38591551780701,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, fr +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.300000000000182,
+        "worst": 7.300000000000182,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.09999999999990905,
+          "worst": 0.1000000000003638,
+          "dropped": 0
+        },
+        "secs": 63.028040409088135,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.09999999999990905,
+          "worst": 0.1000000000003638,
+          "dropped": 0
+        },
+        "secs": 63.5596718788147,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2319999999999709,
+          "worst": 0.2320000000008804,
+          "dropped": 0
+        },
+        "secs": 58.36541533470154,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, fr PAL drift",
+      "before": {
+        "within": 0.0,
+        "median": 145.42100000000028,
+        "worst": 277.3269999999993,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.09700000000020736,
+          "worst": 0.09800000000086584,
+          "dropped": 0
+        },
+        "secs": 62.59300661087036,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.10799999999994725,
+          "worst": 0.10800000000017462,
+          "dropped": 0
+        },
+        "secs": 63.85178184509277,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2319999999999709,
+          "worst": 0.2320000000008804,
+          "dropped": 0
+        },
+        "secs": 58.81462001800537,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, fr +95 s",
+      "before": {
+        "within": 0.0,
+        "median": 95.0,
+        "worst": 95.00000000000045,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.09999999999990905,
+          "worst": 0.1000000000003638,
+          "dropped": 0
+        },
+        "secs": 63.22422647476196,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.0,
+          "median": 37.039999999999964,
+          "worst": 40.38300000000001,
+          "dropped": 0
+        },
+        "secs": 63.15896272659302,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2319999999999709,
+          "worst": 0.2320000000008804,
+          "dropped": 0
+        },
+        "secs": 59.741320848464966,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, fr +150 s",
+      "before": {
+        "within": 0.0,
+        "median": 150.0,
+        "worst": 150.00000000000045,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.09999999999990905,
+          "worst": 0.1000000000003638,
+          "dropped": 0
+        },
+        "secs": 62.574803829193115,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.005135730007336757,
+          "median": 66.69200000000001,
+          "worst": 178.45100000000002,
+          "dropped": 0
+        },
+        "secs": 63.454893350601196,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2319999999999709,
+          "worst": 0.2320000000008804,
+          "dropped": 0
+        },
+        "secs": 58.993359327316284,
+        "code": 0
+      }
+    },
+    {
+      "case": "Sita, pt +7.3 s",
+      "before": {
+        "within": 0.0,
+        "median": 7.2999999999999545,
+        "worst": 7.300000000000182,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.03999999999996362,
+          "worst": 0.040000000000873115,
+          "dropped": 0
+        },
+        "secs": 41.19559860229492,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.03999999999996362,
+          "worst": 0.040000000000873115,
+          "dropped": 0
+        },
+        "secs": 39.807137966156006,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.010189228529839884,
+          "median": 25.559000000000196,
+          "worst": 314.71200000000044,
+          "dropped": 0
+        },
+        "secs": 35.21353888511658,
+        "code": 0
+      }
+    },
+    {
+      "case": "Sita, pt PAL drift",
+      "before": {
+        "within": 0.0,
+        "median": 77.85799999999995,
+        "worst": 190.6930000000002,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.047000000000025466,
+          "worst": 0.04800000000068394,
+          "dropped": 0
+        },
+        "secs": 41.1472852230072,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 1.0,
+          "median": 0.04800000000000182,
+          "worst": 0.04800000000068394,
+          "dropped": 0
+        },
+        "secs": 40.01252722740173,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.6171761280931587,
+          "median": 0.12200000000007094,
+          "worst": 299.28600000000006,
+          "dropped": 0
+        },
+        "secs": 34.51040697097778,
+        "code": 0
+      }
+    },
+    {
+      "case": "Sita, pt +95 s",
+      "before": {
+        "within": 0.0,
+        "median": 95.0,
+        "worst": 95.00000000000045,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.03999999999996362,
+          "worst": 0.040000000000873115,
+          "dropped": 0
+        },
+        "secs": 40.70933508872986,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.011644832605531296,
+          "median": 34.509000000000015,
+          "worst": 132.73999999999978,
+          "dropped": 0
+        },
+        "secs": 39.97276282310486,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.008733624454148471,
+          "median": 25.416000000000167,
+          "worst": 314.71200000000044,
+          "dropped": 0
+        },
+        "secs": 33.84984636306763,
+        "code": 0
+      }
+    },
+    {
+      "case": "Night of the Living Dead's subtitles on Charade, en",
+      "kind": "mismatch",
+      "suba": {
+        "wrote_file": false,
+        "secs": 102.17584538459778,
+        "code": 1
+      },
+      "ffsubsync": {
+        "wrote_file": true,
+        "secs": 67.34453868865967,
+        "code": 0
+      },
+      "alass": {
+        "wrote_file": false,
+        "secs": 0.0019011497497558594,
+        "code": 1
+      }
+    },
+    {
+      "case": "Night of the Living Dead's subtitles on Charade, as es",
+      "kind": "mismatch",
+      "suba": {
+        "wrote_file": false,
+        "secs": 59.36320471763611,
+        "code": 1
+      },
+      "ffsubsync": {
+        "wrote_file": true,
+        "secs": 66.16495656967163,
+        "code": 0
+      },
+      "alass": {
+        "wrote_file": false,
+        "secs": 0.0019388198852539062,
+        "code": 1
+      }
+    },
+    {
+      "case": "Charade, en recut: +7.3 s, then +37.3 s after 60:00",
+      "kind": "recut",
+      "before": {
+        "within": 0.0,
+        "median": 22.299999999999727,
+        "worst": 37.30000000000018,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2644999999999982,
+          "worst": 0.29900000000088767,
+          "dropped": 0
+        },
+        "secs": 65.41471290588379,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.5,
+          "median": 15.259999999999764,
+          "worst": 30.26000000000022,
+          "dropped": 0
+        },
+        "secs": 65.36725521087646,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 0.31442577030812324,
+          "median": 0.8495000000002051,
+          "worst": 31.894999999999982,
+          "dropped": 0
+        },
+        "secs": 57.780742168426514,
+        "code": 0
+      }
+    },
+    {
+      "case": "Charade, fr recut: +7.3 s, then +37.3 s after 60:00",
+      "kind": "recut",
+      "before": {
+        "within": 0.0,
+        "median": 37.29999999999927,
+        "worst": 37.30000000000064,
+        "dropped": 0
+      },
+      "suba": {
+        "score": {
+          "within": 1.0,
+          "median": 0.1000000000003638,
+          "worst": 0.11000000000012733,
+          "dropped": 0
+        },
+        "secs": 64.44640350341797,
+        "code": 0
+      },
+      "ffsubsync": {
+        "score": {
+          "within": 0.4996331621423331,
+          "median": 29.869999999999436,
+          "worst": 29.8700000000008,
+          "dropped": 0
+        },
+        "secs": 65.44499373435974,
+        "code": 0
+      },
+      "alass": {
+        "score": {
+          "within": 1.0,
+          "median": 0.2999999999992724,
+          "worst": 0.3000000000001819,
+          "dropped": 0
+        },
+        "secs": 59.71820569038391,
+        "code": 0
+      }
+    }
+  ]
+}

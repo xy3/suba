@@ -790,11 +790,14 @@ def timing_alignment(
     try_scales: bool = True,
     verbose: bool = True,
     refine: bool = True,
-) -> tuple[float, float, float, float, str] | None:
+    cuts: bool = True,
+    min_ratio: float = 1.4,
+):
     """Align on speech rhythm across the whole film.
 
-    Returns (diff, score, peak_ratio, scale, scale_label); a subtitle timestamp
-    maps to video time as `t * scale - diff`.
+    Returns (diff, score, peak_ratio, scale, scale_label, parts, conflict); a
+    subtitle timestamp maps to video time as `t * scale - diff`, or, when the
+    film was recut, `parts` holds a diff per run of lines (see find_cuts).
 
     A five-minute sample is enough when the audio is clean, but a scored feature
     film needs the whole thing: the pauses that carry the signal are rarer and
@@ -857,17 +860,31 @@ def timing_alignment(
             )
             if best[3] != 1.0:
                 print(f"  frame-rate conversion detected: {best[4]}")
-        if refine and best[1] >= TIMING_THRESHOLD:  # no polish for a refusal
-            snapped = snap_to_voice(
-                voice_frames(wav_chunks(path)), lo, scaled_cache[best[3]], best[0]
+        scaled = scaled_cache[best[3]]
+        parts, conflict = [(0, best[0])], None
+        # A recut splits the correlation between two peaks, so the whole-track
+        # score sinks below the usual bar; each part must clear it on its own.
+        if cuts and best[1] >= CUT_FLOOR:
+            parts, conflict = find_cuts(
+                best[6], lo, scaled, best[0], max_shift, min_ratio
             )
-            if snapped is not None:
+        if best[1] >= TIMING_THRESHOLD or len(parts) > 1:  # no polish for a refusal
+            voice = voice_frames(wav_chunks(path)) if refine else None
+            if len(parts) > 1:
+                if voice is not None:
+                    parts = sharpen_parts(voice, lo, scaled, parts)
                 if verbose:
-                    print(
-                        f"  sharpened on voice activity: {best[0]:+.3f} s → {snapped[0]:+.3f} s"
-                    )
-                best = (snapped[0], *best[1:])
-        return best[:5]
+                    describe_cuts(scaled, parts)
+            elif voice is not None:
+                snapped = snap_to_voice(voice, lo, scaled, best[0])
+                if snapped is not None:
+                    if verbose:
+                        print(
+                            f"  sharpened on voice activity: {best[0]:+.3f} s → {snapped[0]:+.3f} s"
+                        )
+                    best = (snapped[0], *best[1:])
+                    parts = [(0, snapped[0])]
+        return (*best[:5], parts, conflict)
     finally:
         if os.path.exists(path):
             os.unlink(path)
@@ -930,6 +947,9 @@ class VoiceReader:
 
     def __init__(self, video_path: str):
         self.frames = None
+        # The same samples, kept for the cut search (speech_mask_candidates).
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            self.wav_path = tmp.name
         self._proc = subprocess.Popen(
             [
                 "ffmpeg",
@@ -956,7 +976,17 @@ class VoiceReader:
     def _run(self):
         try:
             stream = self._proc.stdout
-            self.frames = voice_frames(iter(lambda: stream.read(1 << 20), b""))
+            with wave.open(self.wav_path, "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(VOICE_RATE)
+
+                def chunks():
+                    while chunk := stream.read(1 << 20):
+                        w.writeframes(chunk)
+                        yield chunk
+
+                self.frames = voice_frames(chunks())
         except Exception:  # a failed refinement must never sink the sync
             self.frames = None
 
@@ -969,6 +999,9 @@ class VoiceReader:
         if self._proc.poll() is None:
             self._proc.kill()
         self._proc.wait()
+        self._thread.join()
+        if os.path.exists(self.wav_path):
+            os.unlink(self.wav_path)
 
 
 def snap_to_voice(
@@ -1050,6 +1083,250 @@ def refine_offset(
     return -(correction + delta), score
 
 
+# --------------------------------------------------------------------------- #
+# Recuts: one shift before a cut, another after it
+# --------------------------------------------------------------------------- #
+#
+# A TV episode re-edited for music rights, or a film with a scene trimmed, has
+# subtitles that are right up to the cut and off by the cut's length after it.
+# No single offset fits.  The whole-track correlation then shows two peaks,
+# so the search tries splitting the lines between pairs of peaks, and keeps a
+# split only when each side, aligned on its own, independently lands on its
+# offset with a clear peak.  Subtitles from another film produce peaks too,
+# but neither side of any split stands up on its own.
+
+CUT_GAIN = 0.15  # a split must fit the track this much better than one shift
+CUT_MIN_LINES = 20  # and leave at least this many lines (or a tenth) a side
+CUT_MAX_PARTS = 4
+CUT_AGREE = 1.0  # s: each side's own best offset must land this close
+CUT_PEAKS = 5
+CUT_FLOOR = 0.15  # whole-track score below which a cut isn't worth looking for
+
+
+def _track_peaks(mask, t0: float, entries, max_shift: float, n: int = CUT_PEAKS):
+    """The n best whole-track offsets (as diffs), at least PEAK_GUARD apart."""
+    import numpy as np
+
+    t1 = t0 + len(mask) * MASK_RESOLUTION
+    sub = _build_mask(
+        [(e["start"], e["end"]) for e in entries], t0 - max_shift, t1 + max_shift
+    ).astype(np.float64)
+    scores = _lag_scores(mask, sub)
+    if scores is None or not len(scores):
+        return []
+    scores = scores.copy()
+    guard = int(round(PEAK_GUARD / MASK_RESOLUTION))
+    out = []
+    for _ in range(n):
+        j = int(np.argmax(scores))
+        if scores[j] <= 0:
+            break
+        out.append(-(max_shift - j * MASK_RESOLUTION))
+        scores[max(0, j - guard) : j + guard + 1] = -np.inf
+    return out
+
+
+def _line_fits(mask, t0: float, entries, diff: float):
+    """Each line's share of the track's correlation at `diff`.
+
+    A line earns credit for speech under it and for silence in the half-gaps
+    either side, so the sums over any run of lines say how well that run fits
+    the offset.  Prefix and suffix sums of these place a cut to the line.
+    """
+    import numpy as np
+
+    n = len(mask)
+    z = mask - mask.mean()
+    cz = np.concatenate(([0.0], np.cumsum(z)))
+    cover = sum(e["end"] - e["start"] for e in entries) / (n * MASK_RESOLUTION)
+
+    def total(a: float, b: float) -> float:
+        i = min(max(int(round((a - diff - t0) / MASK_RESOLUTION)), 0), n)
+        j = min(max(int(round((b - diff - t0) / MASK_RESOLUTION)), 0), n)
+        return float(cz[j] - cz[i]) if j > i else 0.0
+
+    out = np.empty(len(entries))
+    for i, e in enumerate(entries):
+        lo = (entries[i - 1]["end"] + e["start"]) / 2 if i else e["start"] - 5.0
+        hi = (
+            (e["end"] + entries[i + 1]["start"]) / 2
+            if i + 1 < len(entries)
+            else e["end"] + 5.0
+        )
+        gaps = total(lo, e["start"]) + total(e["end"], hi)
+        out[i] = total(e["start"], e["end"]) * (1 - cover) - gaps * cover
+    return out
+
+
+def _own_offset(mask, t0: float, entries, diff: float, max_shift: float):
+    """Align a run of lines on its own: (diff, score, peak_ratio) or None."""
+    end = t0 + len(mask) * MASK_RESOLUTION
+    a0 = max(t0, entries[0]["start"] - diff - 10.0)
+    a1 = min(end, entries[-1]["end"] - diff + 10.0)
+    if a1 - a0 < 60.0:
+        return None
+    i0 = int(round((a0 - t0) / MASK_RESOLUTION))
+    i1 = int(round((a1 - t0) / MASK_RESOLUTION))
+    shifted = [{"start": e["start"] - diff, "end": e["end"] - diff} for e in entries]
+    got = find_offset_by_timing(
+        mask[i0:i1], shifted, a0, (i1 - i0) * MASK_RESOLUTION, max_shift
+    )
+    if got is None:
+        return None
+    correction, score, ratio = got
+    return diff - correction, score, ratio
+
+
+def _stands_alone(found, diff: float, min_ratio: float) -> bool:
+    return (
+        found is not None
+        and abs(found[0] - diff) <= CUT_AGREE
+        and found[1] >= TIMING_THRESHOLD
+        and found[2] >= min_ratio
+    )
+
+
+def _best_split(mask, t0, entries, diff, max_shift, min_ratio, min_lines):
+    """(k, diff_before, diff_after) for the best cut in these lines, or None."""
+    import numpy as np
+
+    n = len(entries)
+    if n < 2 * min_lines:
+        return None
+    options = [diff] + [
+        d for d in _track_peaks(mask, t0, entries, max_shift) if abs(d - diff) > 2.0
+    ]
+    fits = {d: _line_fits(mask, t0, entries, d) for d in options}
+    base = max(float(f.sum()) for f in fits.values())
+    if base <= 0:
+        return None
+    best = None
+    for a in options:
+        before = np.concatenate(([0.0], np.cumsum(fits[a])))
+        for b in options:
+            if a == b:
+                continue
+            after = np.concatenate((np.cumsum(fits[b][::-1])[::-1], [0.0]))
+            total = (before + after)[min_lines : n - min_lines + 1]
+            k = int(np.argmax(total))
+            if best is None or total[k] > best[0]:
+                best = (float(total[k]), k + min_lines, a, b)
+    if best is None or best[0] < base * (1 + CUT_GAIN):
+        return None
+    _, k, a, b = best
+    first = _own_offset(mask, t0, entries[:k], a, max_shift)
+    rest = _own_offset(mask, t0, entries[k:], b, max_shift)
+    if _stands_alone(first, a, min_ratio) and _stands_alone(rest, b, min_ratio):
+        da, db = first[0], rest[0]
+        return _place_cut(mask, t0, entries, k, da, db, min_lines), da, db
+    return None
+
+
+def _collisions(entries, k: int, da: float, db: float) -> int:
+    """Lines that would overlap the other part with the cut before line k."""
+    first_after = entries[k]["start"] - db
+    last_before = entries[k - 1]["end"] - da
+    return sum(e["start"] - da >= first_after for e in entries[:k]) + sum(
+        e["start"] - db < last_before for e in entries[k:]
+    )
+
+
+def _place_cut(mask, t0, entries, k, da, db, min_lines, reach: int = 10):
+    """Settle the cut to the line, with both parts' offsets now known.
+
+    One line's evidence is weak, and a cut one line out moves that line by the
+    whole jump, on top of the lines it then collides with.  So a collision
+    costs as much as two typical lines of evidence.
+    """
+    import numpy as np
+
+    fa = _line_fits(mask, t0, entries, da)
+    fb = _line_fits(mask, t0, entries, db)
+    cost = 2.0 * float(np.median(np.abs(np.concatenate((fa, fb)))))
+    lo, hi = max(min_lines, k - reach), min(len(entries) - min_lines, k + reach)
+    return max(
+        range(lo, hi + 1),
+        key=lambda c: (
+            fa[:c].sum() + fb[c:].sum() - cost * _collisions(entries, c, da, db)
+        ),
+    )
+
+
+def find_cuts(mask, t0: float, entries, diff: float, max_shift: float, min_ratio):
+    """Split the track where its offset jumps.
+
+    Returns (parts, conflict).  `parts` is [(first_line, diff), ...] in order,
+    a single part when there is no cut.  `conflict` is an offset that half of
+    the track clearly prefers although no cut could be placed: writing one
+    shift for the whole film would leave that half wrong.
+    """
+    import numpy as np
+
+    mask = np.asarray(mask, dtype=np.float64)
+    min_lines = max(CUT_MIN_LINES, len(entries) // 10)
+    parts = [(0, len(entries), diff)]
+    while len(parts) < CUT_MAX_PARTS:
+        for p, (i, j, d) in enumerate(parts):
+            got = _best_split(
+                mask, t0, entries[i:j], d, max_shift, min_ratio, min_lines
+            )
+            if got is not None:
+                k, da, db = got
+                parts[p : p + 1] = [(i, i + k, da), (i + k, j, db)]
+                break
+        else:
+            break
+
+    conflict = None
+    if len(parts) == 1 and len(entries) >= 2 * min_lines:
+        half = len(entries) // 2
+        for run in (entries[:half], entries[half:]):
+            own = _own_offset(mask, t0, run, diff, max_shift)
+            if (
+                own is not None
+                and abs(own[0] - diff) > CUT_AGREE
+                and own[1] >= TIMING_THRESHOLD
+                and own[2] >= min_ratio
+            ):
+                conflict = own[0]
+    return [(i, d) for i, _, d in parts], conflict
+
+
+def best_mask(candidates, t0: float, entries, diff: float):
+    """The speech mask that agrees best with an offset found some other way."""
+    best = None
+    for _, mask in candidates:
+        got = find_offset_by_timing(
+            mask,
+            [{"start": e["start"] - diff, "end": e["end"] - diff} for e in entries],
+            t0,
+            len(mask) * MASK_RESOLUTION,
+            5.0,
+        )
+        if got is not None and (best is None or got[1] > best[0]):
+            best = (got[1], mask)
+    return None if best is None else best[1]
+
+
+def sharpen_parts(voice, t0: float, entries, parts):
+    """Snap each part's offset onto the voice track on its own."""
+    out = []
+    bounds = [i for i, _ in parts[1:]] + [len(entries)]
+    for (i, d), j in zip(parts, bounds):
+        got = snap_to_voice(voice, t0, entries[i:j], d)
+        out.append((i, got[0] if got is not None else d))
+    return out
+
+
+def describe_cuts(entries, parts, scale: float = 1.0) -> None:
+    for (i, d_before), (k, d_after) in zip(parts, parts[1:]):
+        at = entries[k]["start"] * scale - d_after
+        print(
+            f"  cut found at {fmt_time(at)}: {d_before:+.3f} s before it, "
+            f"{d_after:+.3f} s after it"
+        )
+
+
 def seconds_to_srt_ts(s: float) -> str:
     """Convert float seconds to SRT timestamp HH:MM:SS,mmm."""
     total_ms = round(max(0.0, s) * 1000)
@@ -1119,25 +1396,52 @@ def announce_offset(diff: float) -> None:
     print("=" * 58)
 
 
-def write_output(args, entries: list[dict], diff: float, scale: float = 1.0) -> None:
+def apply_parts(entries: list[dict], parts, scale: float = 1.0) -> list[dict]:
+    """Map every line onto video time: `t * scale - diff` for its part's diff.
+
+    Where the video lost a scene, the lines for it would land on top of the
+    next part; they belong to footage this file doesn't have, so drop them.
+    """
+    bounds = [i for i, _ in parts[1:]] + [len(entries)]
+    out = []
+    for p, ((i, diff), j) in enumerate(zip(parts, bounds)):
+        nxt = (
+            entries[bounds[p]]["start"] * scale - parts[p + 1][1]
+            if p + 1 < len(parts)
+            else float("inf")
+        )
+        for e in entries[i:j]:
+            start = e["start"] * scale - diff
+            if start >= nxt:
+                continue
+            out.append(
+                {
+                    "start": start,
+                    "end": min(e["end"] * scale - diff, nxt),
+                    "text": e["text"],
+                }
+            )
+    return out
+
+
+def write_output(args, entries: list[dict], diff, scale: float = 1.0) -> None:
     """Map every timestamp onto video time and write the file.
 
     A subtitle time `t` becomes `t * scale - diff`.  `scale` is 1.0 unless a
     frame-rate conversion was detected, in which case stretching has to happen
-    before the shift or the two corrections fight each other.
+    before the shift or the two corrections fight each other.  `diff` may be a
+    list of parts from find_cuts instead of one number.
     """
     if not args.output:
         return
-    correction = -diff
-    shifted = [
-        {
-            "start": e["start"] * scale + correction,
-            "end": e["end"] * scale + correction,
-            "text": e["text"],
-        }
-        for e in entries
-    ]
+    parts = diff if isinstance(diff, list) else [(0, diff)]
+    shifted = apply_parts(entries, parts, scale)
+    dropped = len(entries) - len(shifted)
     write_subtitle(args.output, shifted)
+    if dropped:
+        print(
+            f"  ({dropped} lines belong to footage this video doesn't have: left out)"
+        )
     print(f"\nFixed subtitles written to: {args.output}")
 
 
@@ -1147,10 +1451,10 @@ def report_timing(args, entries: list[dict], found) -> None:
         print(f"\nCouldn't find an alignment. {TIMING_HINT}", file=sys.stderr)
         sys.exit(1)
 
-    diff, score, peak_ratio, scale, scale_label = found
+    diff, score, peak_ratio, scale, scale_label, parts, conflict = found
     threshold = args.threshold if args.threshold is not None else TIMING_THRESHOLD
 
-    if score < threshold:
+    if score < threshold and len(parts) == 1:
         print(
             f"\nSpeech correlation ({score:.3f}) is below the threshold "
             f"({threshold}). {TIMING_HINT}",
@@ -1159,8 +1463,9 @@ def report_timing(args, entries: list[dict], found) -> None:
         sys.exit(1)
     # A correct alignment stands clear of every other lag.  A peak that barely
     # beats its rivals is usually a coincidence, and a confidently wrong offset
-    # is worse than no answer at all.
-    if peak_ratio < args.min_peak_ratio:
+    # is worse than no answer at all.  A recut has two peaks of similar height
+    # by nature; there each part already had to clear the ratio on its own.
+    if peak_ratio < args.min_peak_ratio and len(parts) == 1:
         print(
             f"\nAmbiguous alignment: the best offset beats the runner-up by only "
             f"{peak_ratio:.2f}x (need {args.min_peak_ratio}). {TIMING_HINT}",
@@ -1171,18 +1476,45 @@ def report_timing(args, entries: list[dict], found) -> None:
     print()
     print("=" * 58)
     print(f"  Speech correlation:  {score:.3f}")
-    print(f"  Peak / runner-up:    {peak_ratio:.2f}x")
+    if len(parts) == 1:  # on a recut the runner-up is just the other part
+        print(f"  Peak / runner-up:    {peak_ratio:.2f}x")
     print(f"  Search window:       +/-{args.max_shift:g} s")
     if scale != 1.0:
         print(f"  Frame rate:          {scale_label}  (x{scale:.6f})")
-    announce_offset(diff)
+    refuse_conflict(parts[0][1], conflict)
+    announce_offset(parts[0][1])
+    if len(parts) > 1:
+        announce_cuts(parts)
     if scale != 1.0:
         print(
             "  Note: these subtitles also run at the wrong speed. The output is "
             "rescaled as well as shifted; the original could not have been "
             "fixed by any single offset."
         )
-    write_output(args, entries, diff, scale)
+    write_output(args, entries, parts, scale)
+
+
+def refuse_conflict(diff: float, conflict) -> None:
+    """Half the film fits another offset and no cut explains it: refuse."""
+    if conflict is None:
+        return
+    print(
+        f"\nPart of the film fits {diff:+.3f} s and part fits {conflict:+.3f} s, "
+        "but no single cut between them holds up.\nOne offset would leave part "
+        "of the subtitles wrong, so nothing was written. (--no-cuts writes "
+        "the single offset anyway.)",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+
+def announce_cuts(parts) -> None:
+    print(
+        f"  The video was cut differently from these subtitles: "
+        f"{len(parts) - 1} cut{'s' if len(parts) > 2 else ''}, "
+        f"each part shifted on its own (the offset above is the first part's).\n"
+        f"  If that looks wrong, --no-cuts uses one offset for the whole file."
+    )
 
 
 VIDEO_EXTS = {".mkv", ".mp4", ".avi", ".mov", ".m4v", ".webm", ".ts", ".wmv"}
@@ -1350,6 +1682,12 @@ def main():
         help="Skip the final sharpening of the offset against the voice track",
     )
     ap.add_argument(
+        "--no-cuts",
+        action="store_true",
+        help="Use one offset for the whole file: don't look for scenes cut "
+        "from (or added to) this release",
+    )
+    ap.add_argument(
         "--min-coverage",
         type=float,
         default=0.7,
@@ -1452,6 +1790,8 @@ def main():
             args.max_shift,
             try_scales=not args.no_rescale,
             refine=not args.no_refine,
+            cuts=not args.no_cuts,
+            min_ratio=args.min_peak_ratio,
         )
         report_timing(args, entries, found)
         return
@@ -1528,6 +1868,8 @@ def main():
                     args.max_shift,
                     try_scales=not args.no_rescale,
                     refine=not args.no_refine,
+                    cuts=not args.no_cuts,
+                    min_ratio=args.min_peak_ratio,
                 ),
             )
             return
@@ -1569,7 +1911,12 @@ def main():
                         voice.stop()  # timing reads the film itself
                         voice = None
                     found = timing_alignment(
-                        args.video, entries, args.max_shift, refine=not args.no_refine
+                        args.video,
+                        entries,
+                        args.max_shift,
+                        refine=not args.no_refine,
+                        cuts=not args.no_cuts,
+                        min_ratio=args.min_peak_ratio,
                     )
                     report_timing(args, entries, found)
                     return
@@ -1620,6 +1967,8 @@ def main():
                     args.max_shift,
                     try_scales=not args.no_rescale,
                     refine=not args.no_refine,
+                    cuts=not args.no_cuts,
+                    min_ratio=args.min_peak_ratio,
                 )
                 report_timing(args, entries, found)
                 return
@@ -1697,8 +2046,51 @@ def main():
             )
             diff = new_diff
 
-        announce_offset(diff)
-        write_output(args, entries, diff, scale)
+        # The words matched one minute of the film.  Check the rest of it
+        # fits the same offset, and split the file where a scene was cut.
+        parts, conflict = [(0, diff)], None
+        if track is not None and not args.no_cuts:
+            mask = best_mask(speech_mask_candidates(voice.wav_path), 0.0, scaled, diff)
+            if mask is not None:
+                parts, conflict = find_cuts(
+                    mask, 0.0, scaled, diff, args.max_shift, args.min_peak_ratio
+                )
+                whole = _own_offset(mask, 0.0, scaled, diff, args.max_shift)
+                if len(parts) == 1 and (
+                    conflict is not None
+                    or whole is None
+                    or abs(whole[0] - diff) > CUT_AGREE
+                ):
+                    # A sample that straddles a cut can make two offsets look
+                    # like one wrong one with a frame-rate stretch.  The timing
+                    # search reads the whole film and finds the cut itself.
+                    print(
+                        "\nThe words fit this offset, but the film as a whole "
+                        "doesn't.\nTrying speech timing across the whole film "
+                        "instead … (--no-cuts skips this check.)"
+                    )
+                    voice.stop()
+                    voice = None
+                    found = timing_alignment(
+                        args.video,
+                        entries,
+                        args.max_shift,
+                        try_scales=not args.no_rescale,
+                        refine=not args.no_refine,
+                        cuts=not args.no_cuts,
+                        min_ratio=args.min_peak_ratio,
+                    )
+                    report_timing(args, entries, found)
+                    return
+                if len(parts) > 1:
+                    parts = sharpen_parts(track, 0.0, scaled, parts)
+                    describe_cuts(scaled, parts)
+        refuse_conflict(diff, conflict)
+
+        announce_offset(parts[0][1])
+        if len(parts) > 1:
+            announce_cuts(parts)
+        write_output(args, entries, parts, scale)
 
     finally:
         if voice is not None:

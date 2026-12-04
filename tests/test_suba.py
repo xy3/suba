@@ -239,3 +239,51 @@ def test_without_whisper_auto_falls_back_to_timing():
     assert main.early_strategy("auto", "en", "it", have_whisper=True) == "timing"
     # Asked for text explicitly: still needs Whisper, so no silent switch.
     assert main.early_strategy("text", "en", "en", have_whisper=False) is None
+
+
+def _recut_track(jump, seed=5):
+    """Lines on a video timeline, a speech mask of them, and the subtitle file
+    for a release with `jump` s more footage halfway: +5 s, then +5+jump s."""
+    rng = random.Random(seed)
+    video, t = [], 10.0
+    while t < 1500:
+        d = rng.uniform(1.0, 4.0)
+        video.append((t, t + d))
+        t += d + rng.expovariate(1 / 3.0)
+    mask = np.zeros(int(1520 / main.MASK_RESOLUTION))
+    for a, b in video:
+        mask[int(a / main.MASK_RESOLUTION) : int(b / main.MASK_RESOLUTION)] = 1
+    k = len(video) // 2
+    subs = [
+        {"start": a + s, "end": b + s, "text": f"line {i}"}
+        for i, (a, b) in enumerate(video)
+        for s in [5.0 + (jump if i >= k else 0.0)]
+    ]
+    return video, mask, subs, k
+
+
+def test_find_cuts_splits_a_recut_track_at_the_cut():
+    _, mask, subs, k = _recut_track(30.0)
+    parts, conflict = main.find_cuts(mask, 0.0, subs, 5.0, 300.0, 1.4)
+    assert conflict is None
+    assert [i for i, _ in parts] == [0, k]
+    assert parts[0][1] == pytest.approx(5.0, abs=0.1)
+    assert parts[1][1] == pytest.approx(35.0, abs=0.1)
+
+
+def test_find_cuts_leaves_an_ordinary_track_whole():
+    _, mask, subs, _ = _recut_track(0.0)
+    parts, conflict = main.find_cuts(mask, 0.0, subs, 5.0, 300.0, 1.4)
+    assert len(parts) == 1 and conflict is None
+
+
+def test_apply_parts_maps_each_part_and_drops_lost_footage():
+    entries = [
+        {"start": 10.0, "end": 12.0, "text": "a"},
+        {"start": 20.0, "end": 22.0, "text": "cut scene"},  # not in this video
+        {"start": 50.0, "end": 52.0, "text": "b"},
+    ]
+    # The video lost 30 s after line a: line b sits at 50 - 35 = 15 s, and
+    # the cut scene's line would land at 20 - 5 = 15 s, on top of it.
+    out = main.apply_parts(entries, [(0, 5.0), (2, 35.0)])
+    assert [(e["text"], e["start"]) for e in out] == [("a", 5.0), ("b", 15.0)]
