@@ -16,9 +16,9 @@
 | de +95 s | 0% · 95.00 s | 100% · 0.06 s | 0% · 139.41 s | 0% · 40.15 s | 100% · 0.08 s |
 | en +150 s | 0% · 150.00 s | 100% · 0.06 s | 0% · 179.32 s | 0% · 40.15 s | 100% · 0.08 s |
 | it +150 s | 0% · 150.00 s | 100% · 0.06 s | 0% · 179.43 s | 0% · 40.15 s | 100% · 0.08 s |
-| en +7.3 s, loud score | 0% · 7.30 s | 100% · 0.07 s | 100% · 0.08 s | 9% · 48.66 s | 100% · 0.11 s |
+| en +7.3 s, loud score | 0% · 7.30 s | 100% · 0.06 s | 100% · 0.08 s | 9% · 48.66 s | 100% · 0.11 s |
 | de +7.3 s, loud score | 0% · 7.30 s | 100% · 0.07 s | 100% · 0.08 s | 9% · 48.66 s | 100% · 0.11 s |
-| en +7.3 s, louder score | 0% · 7.30 s | 100% · 0.04 s | 0% · 39.05 s | 0% · 48.70 s | 100% · 0.06 s |
+| en +7.3 s, louder score | 0% · 7.30 s | 100% · 0.03 s | 0% · 39.05 s | 0% · 48.70 s | 100% · 0.06 s |
 | de +7.3 s, louder score | 0% · 7.30 s | 100% · 0.04 s | 0% · 39.05 s | 0% · 48.70 s | 100% · 0.06 s |
 | Sintel's subtitles (another film), en | — | refused | **wrote a wrong file** | **wrote a wrong file** | refused |
 | Sintel's subtitles (another film), as de | — | refused | **wrote a wrong file** | **wrote a wrong file** | refused |
@@ -28,7 +28,7 @@
 | de recut: +7.3 s, then +27.3 s after 5:00 | 0% · 17.30 s | 100% · 0.06 s | 50% · 9.84 s | 0% · 40.15 s | refused |
 | en recut: +7.3 s, then +67.3 s after 5:00 | 0% · 37.30 s | 100% · 0.06 s | 0% · 22.83 s | 0% · 40.15 s | refused |
 
-Median run time: suba 15 s, ffsubsync 7 s, alass 7 s, lapse 4 s.
+Median run time: suba 9 s, ffsubsync 7 s, alass 7 s, lapse 4 s.
 
 ### Feature films
 
@@ -38,14 +38,14 @@ Median run time: suba 15 s, ffsubsync 7 s, alass 7 s, lapse 4 s.
 | Charade, en PAL drift | 0% · 146.59 s | 100% · 0.29 s | 100% · 0.29 s | 100% · 0.32 s | 100% · 0.20 s |
 | Charade, en +95 s | 0% · 95.00 s | 100% · 0.29 s | 0% · 37.42 s | 100% · 0.32 s | 100% · 0.20 s |
 | Charade, en +150 s | 0% · 150.00 s | 100% · 0.29 s | 0% · 67.27 s | 100% · 0.32 s | 100% · 0.20 s |
-| Charade, es +7.3 s | 0% · 7.30 s | 100% · 0.24 s | 100% · 0.25 s | 52% · 0.06 s | 52% · 0.49 s |
-| Charade, es PAL drift | 0% · 143.48 s | 100% · 0.24 s | 100% · 0.25 s | 52% · 0.03 s | 52% · 0.49 s |
-| Charade, es +95 s | 0% · 95.00 s | 100% · 0.24 s | 0% · 36.64 s | 52% · 0.06 s | 52% · 0.49 s |
-| Charade, es +150 s | 0% · 150.00 s | 100% · 0.24 s | 0% · 64.06 s | 52% · 0.06 s | 52% · 0.49 s |
+| Charade, es +7.3 s | 0% · 7.30 s | 100% · 0.27 s | 100% · 0.25 s | 52% · 0.06 s | 52% · 0.49 s |
+| Charade, es PAL drift | 0% · 143.48 s | 100% · 0.27 s | 100% · 0.25 s | 52% · 0.03 s | 52% · 0.49 s |
+| Charade, es +95 s | 0% · 95.00 s | 100% · 0.27 s | 0% · 36.64 s | 52% · 0.06 s | 52% · 0.49 s |
+| Charade, es +150 s | 0% · 150.00 s | 100% · 0.27 s | 0% · 64.06 s | 52% · 0.06 s | 52% · 0.49 s |
 | Charade, fr +7.3 s | 0% · 7.30 s | 100% · 0.10 s | 100% · 0.10 s | 100% · 0.23 s | 100% · 0.19 s |
-| Charade, fr PAL drift | 0% · 145.42 s | 100% · 0.10 s | 100% · 0.11 s | 100% · 0.23 s | 100% · 0.19 s |
+| Charade, fr PAL drift | 0% · 145.42 s | 100% · 0.11 s | 100% · 0.11 s | 100% · 0.23 s | 100% · 0.19 s |
 | Charade, fr +95 s | 0% · 95.00 s | 100% · 0.10 s | 0% · 37.04 s | 100% · 0.23 s | 100% · 0.19 s |
-| Charade, fr +150 s | 0% · 150.00 s | 100% · 0.10 s | 1% · 66.69 s | 100% · 0.23 s | 100% · 0.19 s |
+| Charade, fr +150 s | 0% · 150.00 s | 100% · 0.11 s | 1% · 66.69 s | 100% · 0.23 s | 100% · 0.19 s |
 | Sita, pt +7.3 s | 0% · 7.30 s | 100% · 0.04 s | 100% · 0.04 s | 1% · 25.56 s | 100% · 0.18 s |
 | Sita, pt PAL drift | 0% · 77.86 s | 100% · 0.05 s | 100% · 0.05 s | 62% · 0.12 s | 100% · 0.18 s |
 | Sita, pt +95 s | 0% · 95.00 s | 100% · 0.04 s | 1% · 34.51 s | 1% · 25.42 s | 100% · 0.18 s |
@@ -54,6 +54,6 @@ Median run time: suba 15 s, ffsubsync 7 s, alass 7 s, lapse 4 s.
 | Charade, en recut: +7.3 s, then +37.3 s after 60:00 | 0% · 22.30 s | 100% · 0.26 s | 50% · 15.26 s | 31% · 0.85 s | 100% · 0.23 s |
 | Charade, fr recut: +7.3 s, then +37.3 s after 60:00 | 0% · 37.30 s | 100% · 0.10 s | 50% · 29.87 s | 100% · 0.30 s | 100% · 0.17 s |
 
-Median run time: suba 63 s, ffsubsync 64 s, alass 86 s, lapse 22 s.
+Median run time: suba 24 s, ffsubsync 67 s, alass 86 s, lapse 22 s.
 
 Cells: share of lines within 0.5 s of the official timing · median error. alass 2.0.0 with default settings (split detection and frame-rate guessing on); lapse 2.5.1 with default settings plus `--no-cache` and `--no-embedded`.

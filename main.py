@@ -267,6 +267,163 @@ class AudioStream:
         self._thread.join()
 
 
+def _cpus() -> int:
+    try:
+        return len(os.sched_getaffinity(0))  # respects Docker's CPU limits
+    except AttributeError:
+        return os.cpu_count() or 1
+
+
+# ffmpeg decodes audio on one core, and on a feature film that is nearly all
+# of suba's run time.  Several ffmpegs, each on its own stretch of the film,
+# finish several times sooner (--jobs).
+DECODE_JOBS = min(8, _cpus())
+CHUNK_MIN = 300.0  # seconds of audio per ffmpeg, at least
+OVERLAP = 2.0  # each chunk starts this much early, to find exactly where it is
+SLIP = 0.05  # how far from the asked-for time a seek may land, searched for
+
+
+def _read_pcm(path: str):
+    import numpy as np
+
+    try:
+        with wave.open(path) as w:
+            return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+    except (wave.Error, OSError, EOFError):
+        return np.zeros(0, dtype=np.int16)
+
+
+def _seek_error(tail, chunk, rate: int) -> int:
+    """Samples by which `chunk` starts late (+) or early (-).
+
+    `tail` is the audio already written, ending where `chunk`'s overlap should
+    end; the middle of the overlap is found in it.  A seek lands a few
+    milliseconds off (the resampler restarts mid-sample), and the error is
+    measured, not assumed.  Silence in the overlap gives nothing to match: then
+    the seek is taken at its word, a few milliseconds at worst.
+    """
+    import numpy as np
+
+    ov, slip = int(OVERLAP * rate), int(SLIP * rate)
+    if len(tail) < ov + slip or len(chunk) < ov:
+        return 0
+    seg = chunk[slip : ov - slip].astype(np.float64)
+    ref = tail[-(ov + slip) :].astype(np.float64)
+    c = np.correlate(ref, seg, "valid")
+    k = int(np.argmax(c))
+    norm = np.linalg.norm(seg) * np.linalg.norm(ref[k : k + len(seg)])
+    if norm == 0 or c[k] / norm < 0.6:
+        return 0
+    return k - 2 * slip
+
+
+class Decode:
+    """A video's audio, decoded to a mono 16-bit WAV by several ffmpegs at once.
+
+    The film is cut into one stretch per job.  Every stretch but the first
+    starts OVERLAP seconds early; matching that overlap against the audio
+    already written says exactly where it landed, so the joined audio lines up
+    with a single decode to within a fraction of a sample.  Each ffmpeg has its
+    own stall watchdog (AudioStream); a stretch that stopped short is padded
+    with silence so everything after it stays in place.
+    """
+
+    def __init__(
+        self, video_path, rate, wav_path, start_s=0.0, duration_s=None, jobs=None
+    ):
+        self.video_path, self.rate, self.wav_path = video_path, rate, wav_path
+        self.start_s, self.duration_s = start_s, duration_s
+        span = duration_s
+        if span is None:
+            total = media_duration(video_path)
+            span = None if total is None else total - start_s
+        jobs = DECODE_JOBS if jobs is None else jobs
+        n = 1 if span is None else max(1, min(jobs, int(span // CHUNK_MIN)))
+        self._streams, self._paths = [], []
+        if n == 1:
+            cmd = ffmpeg_pcm(video_path, rate, start_s, duration_s)
+            self._streams.append(AudioStream(cmd, wav_path, rate))
+            return
+        r = rate
+        self._bounds = [round(span * i / n * r) for i in range(n + 1)]
+        ov, slip = int(OVERLAP * r), int(SLIP * r)
+        for i in range(n):
+            lead = ov if i else 0
+            first = self._bounds[i] - lead
+            last = i == n - 1
+            if last and duration_s is None:
+                length = None  # to the end, however long the audio really is
+            else:
+                length = (self._bounds[i + 1] - first + (0 if last else 2 * slip)) / r
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                self._paths.append(tmp.name)
+            cmd = ffmpeg_pcm(video_path, rate, start_s + first / r, length)
+            self._streams.append(AudioStream(cmd, tmp.name, rate))
+
+    def stop(self):
+        for st in self._streams:
+            st.stop()
+        self._cleanup()
+
+    def _cleanup(self):
+        for path in self._paths:
+            if os.path.exists(path):
+                os.unlink(path)
+
+    def wait(self) -> bool:
+        """Wait for all of it; True if there is audio to use."""
+        oks = [st.wait() for st in self._streams]
+        if len(self._streams) == 1:
+            return oks[0]
+        try:
+            # A stretch that failed outright (not a stall: those keep what they
+            # read) means trouble with seeking in this file: decode it in one go.
+            if not all(
+                ok or st.stalled or i == len(oks) - 1
+                for i, (ok, st) in enumerate(zip(oks, self._streams))
+            ):
+                single = AudioStream(
+                    ffmpeg_pcm(
+                        self.video_path, self.rate, self.start_s, self.duration_s
+                    ),
+                    self.wav_path,
+                    self.rate,
+                )
+                return single.wait()
+            return self._stitch()
+        finally:
+            self._cleanup()
+
+    def _stitch(self) -> bool:
+        import numpy as np
+
+        r = self.rate
+        ov, slip = int(OVERLAP * r), int(SLIP * r)
+        n = len(self._paths)
+        tail = np.zeros(0, dtype=np.int16)
+        written = 0
+        with wave.open(self.wav_path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(r)
+            for i, path in enumerate(self._paths):
+                data = _read_pcm(path)
+                if i:
+                    lag = _seek_error(tail, data, r)
+                    data = data[max(0, ov - lag) :]
+                if i < n - 1:  # exactly its share: the next stretch takes over
+                    want = self._bounds[i + 1] - self._bounds[i]
+                    data = data[:want]
+                    if len(data) < want:
+                        data = np.concatenate(
+                            (data, np.zeros(want - len(data), np.int16))
+                        )
+                w.writeframes(data.tobytes())
+                written += len(data)
+                tail = np.concatenate((tail, data))[-(ov + slip) :]
+        return written > 0
+
+
 def ffmpeg_pcm(video_path: str, rate: int, start_s: float = 0.0, duration_s=None):
     """The ffmpeg command for a mono 16-bit PCM stream on stdout."""
     # Seeking to 0 is not a no-op: in a file whose video starts a little after
@@ -308,10 +465,7 @@ def extract_audio(
     Exits with an error, rather than hanging or crashing, if ffmpeg yields no
     audio at all.
     """
-    stream = AudioStream(
-        ffmpeg_pcm(video_path, rate, start_s, duration_s), output_path, rate
-    )
-    if not stream.wait():
+    if not Decode(video_path, rate, output_path, start_s, duration_s).wait():
         print(
             f"error: ffmpeg couldn't read any audio from {video_path} "
             f"(from {fmt_time(start_s)}). Try playing that part of the file, "
@@ -908,6 +1062,32 @@ FRAME_RATE_SCALES = (
 )
 
 
+def _copy_wav_span(src: str, dst: str, start_s: float, span_s: float) -> bool:
+    """Copy a stretch of an already decoded WAV; False if it can't serve it."""
+    try:
+        with wave.open(src) as r:
+            rate = r.getframerate()
+            if (
+                rate != VAD_SAMPLE_RATE
+                or r.getsampwidth() != 2
+                or r.getnchannels() != 1
+            ):
+                return False
+            first = round(start_s * rate)
+            if first >= r.getnframes():
+                return False
+            r.setpos(first)
+            data = r.readframes(round(span_s * rate))
+    except (wave.Error, OSError, EOFError):
+        return False
+    with wave.open(dst, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(data)
+    return True
+
+
 def timing_alignment(
     video_path: str,
     entries: list[dict],
@@ -917,8 +1097,12 @@ def timing_alignment(
     refine: bool = True,
     cuts: bool = True,
     min_ratio: float = 1.4,
+    audio: str | None = None,
 ):
     """Align on speech rhythm across the whole film.
+
+    `audio` is the film's audio already decoded at VAD_SAMPLE_RATE from 0:00
+    (VoiceReader's), read instead of decoding it again.
 
     Returns (diff, score, peak_ratio, scale, scale_label, parts, conflict); a
     subtitle timestamp maps to video time as `t * scale - diff`, or, when the
@@ -947,14 +1131,15 @@ def timing_alignment(
     try:
         if verbose:
             print(f"Reading speech from {fmt_time(lo)} to {fmt_time(hi)} …")
-        extract_audio(video_path, lo, span, path, rate=VAD_SAMPLE_RATE)
+        if audio is None or not _copy_wav_span(audio, path, lo, span):
+            extract_audio(video_path, lo, span, path, rate=VAD_SAMPLE_RATE)
         candidates = speech_mask_candidates(path)
         if not candidates:
             return None
 
         scales = FRAME_RATE_SCALES if try_scales else FRAME_RATE_SCALES[:1]
         scaled_cache = {}
-        best = None
+        best, tried = None, []
         for mask_label, mask in candidates:
             seg_dur = len(mask) * MASK_RESOLUTION
             for label, scale in scales:
@@ -973,8 +1158,11 @@ def timing_alignment(
                 if found is None:
                     continue
                 correction, score, ratio = found
+                tried.append(
+                    (-correction, score, ratio, scale, label, mask_label, mask)
+                )
                 if best is None or score > best[1]:
-                    best = (-correction, score, ratio, scale, label, mask_label, mask)
+                    best = tried[-1]
 
         if best is None:
             return None
@@ -993,6 +1181,22 @@ def timing_alignment(
             parts, conflict = find_cuts(
                 best[6], lo, scaled, best[0], max_shift, min_ratio
             )
+            # On a recut the split pulls every detector's whole-track score
+            # down, and two can end up within a hair of each other: which one
+            # "wins" is then a coin toss.  Before refusing, look for the cut
+            # with the others too.  A cut must still hold up on both sides.
+            if len(parts) == 1 and conflict is None and best[1] < TIMING_THRESHOLD:
+                for alt in sorted(tried, key=lambda r: -r[1]):
+                    if alt is best or alt[1] < CUT_FLOOR:
+                        continue
+                    alt_parts, alt_conflict = find_cuts(
+                        alt[6], lo, scaled_cache[alt[3]], alt[0], max_shift, min_ratio
+                    )
+                    if len(alt_parts) > 1 and alt_conflict is None:
+                        best, scaled, parts = alt, scaled_cache[alt[3]], alt_parts
+                        if verbose:
+                            print(f"  the cut shows on {best[5]}")
+                        break
         if best[1] >= TIMING_THRESHOLD or len(parts) > 1:  # no polish for a refusal
             voice = voice_frames(wav_chunks(path)) if refine else None
             if len(parts) > 1:
@@ -1074,19 +1278,33 @@ class VoiceReader:
         # The same samples, kept for the cut search (speech_mask_candidates).
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             self.wav_path = tmp.name
-        self._stream = AudioStream(
-            ffmpeg_pcm(video_path, VOICE_RATE),
-            self.wav_path,
-            VOICE_RATE,
-            consume=voice_frames,
-        )
+        self._ok = False
+        self._frames = None
+        self._decode = Decode(video_path, VOICE_RATE, self.wav_path)
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self):
+        try:
+            self._ok = self._decode.wait()
+            if self._ok:
+                self._frames = voice_frames(wav_chunks(self.wav_path))
+        except Exception:  # a failed refinement must never sink the sync
+            self._ok = False
+
+    def audio(self) -> str | None:
+        """The film's audio as a VOICE_RATE WAV once decoded; None if it failed."""
+        self._thread.join()
+        return self.wav_path if self._ok else None
 
     def result(self):
-        # A failed refinement must never sink the sync: no track, no polish.
-        return self._stream.value if self._stream.wait() else None
+        # No track, no polish.
+        self._thread.join()
+        return self._frames if self._ok else None
 
     def stop(self):
-        self._stream.stop()
+        self._decode.stop()
+        self._thread.join()
         if os.path.exists(self.wav_path):
             os.unlink(self.wav_path)
 
@@ -1702,7 +1920,7 @@ def batch(argv: list[str]) -> int:
 
 
 def main():
-    global FFMPEG_STALL
+    global FFMPEG_STALL, DECODE_JOBS
     if len(sys.argv) > 1 and sys.argv[1] == "batch":
         sys.exit(batch(sys.argv[2:]))
     ap = argparse.ArgumentParser(
@@ -1801,8 +2019,17 @@ def main():
         help="Stop ffmpeg if it produces no audio for this long, and carry on "
         f"with what it read [default: {FFMPEG_STALL:g}; 0 waits forever]",
     )
+    ap.add_argument(
+        "--jobs",
+        type=int,
+        default=DECODE_JOBS,
+        metavar="N",
+        help="ffmpeg processes decoding the audio at once; on a spinning hard "
+        f"disk 1 may be faster [default: {DECODE_JOBS}, your cores up to 8]",
+    )
     args = ap.parse_args()
     FFMPEG_STALL = args.ffmpeg_timeout
+    DECODE_JOBS = max(1, args.jobs)
 
     # 1. Parse subtitles
     entries = parse_subtitle(args.subtitle)
@@ -1953,9 +2180,6 @@ def main():
         # the waveform, so there is nothing left to transcribe.
         if strategy == "timing":
             print("  (comparing speech rhythm, so no transcription is needed)")
-            if voice is not None:
-                voice.stop()  # timing reads the film itself
-                voice = None
             report_timing(
                 args,
                 entries,
@@ -1967,6 +2191,7 @@ def main():
                     refine=not args.no_refine,
                     cuts=not args.no_cuts,
                     min_ratio=args.min_peak_ratio,
+                    audio=voice.audio() if voice is not None else None,
                 ),
             )
             return
@@ -2004,9 +2229,6 @@ def main():
                 )
                 strategy = revised
                 if strategy == "timing":
-                    if voice is not None:
-                        voice.stop()  # timing reads the film itself
-                        voice = None
                     found = timing_alignment(
                         args.video,
                         entries,
@@ -2014,6 +2236,7 @@ def main():
                         refine=not args.no_refine,
                         cuts=not args.no_cuts,
                         min_ratio=args.min_peak_ratio,
+                        audio=voice.audio() if voice is not None else None,
                     )
                     report_timing(args, entries, found)
                     return
@@ -2055,9 +2278,6 @@ def main():
             if args.align == "auto":
                 print(f"\n{why[0].upper()}{why[1:]}.")
                 print("Trying speech timing across the whole film instead …")
-                if voice is not None:
-                    voice.stop()
-                    voice = None
                 found = timing_alignment(
                     args.video,
                     entries,
@@ -2066,6 +2286,7 @@ def main():
                     refine=not args.no_refine,
                     cuts=not args.no_cuts,
                     min_ratio=args.min_peak_ratio,
+                    audio=voice.audio() if voice is not None else None,
                 )
                 report_timing(args, entries, found)
                 return
@@ -2166,8 +2387,6 @@ def main():
                         "doesn't.\nTrying speech timing across the whole film "
                         "instead … (--no-cuts skips this check.)"
                     )
-                    voice.stop()
-                    voice = None
                     found = timing_alignment(
                         args.video,
                         entries,
@@ -2176,6 +2395,7 @@ def main():
                         refine=not args.no_refine,
                         cuts=not args.no_cuts,
                         min_ratio=args.min_peak_ratio,
+                        audio=voice.audio() if voice is not None else None,
                     )
                     report_timing(args, entries, found)
                     return

@@ -61,12 +61,39 @@ def other(name, src, video):
     return dst, code, secs
 
 
+# --suba-only: keep every other tool's result from the last others.json and
+# rerun suba alone (its other results come from results.json and features.json).
+SUBA_ONLY = False
+PREV = {}
+
+
+def keep_previous(row, names):
+    old = PREV[row["case"]]
+    for name in names:
+        row[name] = old[name]
+
+
+def attempt(src, prefix, video):
+    if not SUBA_ONLY:
+        return F.attempt(src, prefix, video)
+    cmd = B.tools(src, prefix, video)["suba"]
+    dst = Path(cmd[cmd.index("-o") + 1])
+    dst.unlink(missing_ok=True)
+    code, secs, log = B.run(cmd)
+    (WORK / f"{dst.name}.log").write_text(log)
+    return {"suba": (dst, code, secs)}
+
+
 def run_others(row, ref, src, video):
+    if SUBA_ONLY:
+        return keep_previous(row, OTHERS)
     for name in OTHERS:
         score_row(row, name, ref, *other(name, src, video))
 
 
 def mismatch_others(row, src, video):
+    if SUBA_ONLY:
+        return keep_previous(row, OTHERS)
     for name in OTHERS:
         dst, code, secs = other(name, src, video)
         row[name] = {"wrote_file": dst.exists(), "secs": secs, "code": code}
@@ -144,8 +171,10 @@ def main():
         src = WORK / f"tos_recut_{lang}_{extra:g}.{lang}.srt"
         suba.write_subtitle(str(src), recut(ref, 7.3, cut, extra))
         row = {"case": label, "kind": "recut", "before": B.score(ref, src)}
-        for name, (dst, code, secs) in F.attempt(src, WORK / src.stem, B.VIDEO).items():
+        for name, (dst, code, secs) in attempt(src, WORK / src.stem, B.VIDEO).items():
             score_row(row, name, ref, dst, code, secs)
+        if SUBA_ONLY:
+            keep_previous(row, ["ffsubsync"])
         run_others(row, ref, src, B.VIDEO)
         out["short"].append(row)
         print(json.dumps(row), flush=True)
@@ -178,10 +207,10 @@ def main():
         src = WORK / f"ft_recut_{lang}.{lang}.srt"
         suba.write_subtitle(str(src), recut(ref, 7.3, cut, 30.0))
         row = {"case": label, "kind": "recut", "before": B.score(ref, src)}
-        for name, (dst, code, secs) in F.attempt(
-            src, WORK / src.stem, F.CHARADE
-        ).items():
+        for name, (dst, code, secs) in attempt(src, WORK / src.stem, F.CHARADE).items():
             score_row(row, name, ref, dst, code, secs)
+        if SUBA_ONLY:
+            keep_previous(row, ["ffsubsync"])
         run_others(row, ref, src, F.CHARADE)
         out["features"].append(row)
         print(json.dumps(row), flush=True)
@@ -240,7 +269,11 @@ def write_markdown(out, path=HERE / "others.md"):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--markdown"]:  # re-render from alass.json
+    if sys.argv[1:] == ["--markdown"]:  # re-render from others.json
         write_markdown(json.loads((HERE / "others.json").read_text()))
     else:
+        if sys.argv[1:] == ["--suba-only"]:
+            SUBA_ONLY = True
+            prev = json.loads((HERE / "others.json").read_text())
+            PREV = {r["case"]: r for r in prev["short"] + prev["features"]}
         main()

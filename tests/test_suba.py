@@ -337,3 +337,38 @@ def test_audio_stream_reports_ffmpeg_failing_without_audio(tmp_path):
         _fake_ffmpeg(0, "sys.exit(1)"), str(tmp_path / "a.wav"), 16000
     )
     assert not stream.wait()
+
+
+@pytest.mark.parametrize("late", [-25, 0, 7])
+def test_seek_error_finds_where_a_chunk_really_starts(late):
+    rate = 8000
+    audio = (np.random.default_rng(3).standard_normal(60 * rate) * 3000).astype(
+        np.int16
+    )
+    cut = 30 * rate  # the chunk should take over here...
+    tail = audio[:cut]
+    first = cut - int(main.OVERLAP * rate) + late  # ...but its seek landed off
+    assert main._seek_error(tail, audio[first:], rate) == late
+
+
+def test_seek_error_trusts_the_seek_over_silence():
+    rate = 8000
+    silence = np.zeros(10 * rate, dtype=np.int16)
+    assert main._seek_error(silence, silence, rate) == 0
+
+
+def test_copy_wav_span_cuts_the_asked_stretch(tmp_path):
+    import wave
+
+    rate = main.VAD_SAMPLE_RATE
+    src, dst = tmp_path / "film.wav", tmp_path / "span.wav"
+    samples = np.arange(10 * rate, dtype=np.int16)
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(samples.tobytes())
+    assert main._copy_wav_span(str(src), str(dst), 2.0, 3.0)
+    got = main._read_pcm(str(dst))
+    assert len(got) == 3 * rate and got[0] == 2 * rate
+    assert not main._copy_wav_span(str(src), str(dst), 20.0, 3.0)  # past the end
