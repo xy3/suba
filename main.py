@@ -58,6 +58,32 @@ def strip_tags(text: str) -> str:
     return re.sub(r"<[^>]+>", "", text)
 
 
+# A cue that is only a sound ("[door slams]", "(laughs)") is for deaf and
+# hard-of-hearing viewers: nobody speaks there, so it is no use for lining up.
+_OPEN, _CLOSE = "[(（【「", "])）】」"
+
+
+def is_sound_cue(text: str) -> bool:
+    """True if every line of the cue is a bracketed sound, not speech."""
+    lines = [ln.strip() for ln in strip_tags(text).splitlines() if ln.strip()]
+    if not lines:
+        return False
+    for ln in lines:
+        k = _OPEN.find(ln[0])
+        # A bracket left open ("[door slams") is still not speech.
+        if k < 0 or (ln[-1] != _CLOSE[k] and _CLOSE[k] in ln):
+            return False
+    return True
+
+
+def spoken_lines(entries: list[dict]) -> list[int]:
+    """Indices of the cues someone says; all of them if few are left."""
+    keep = [i for i, e in enumerate(entries) if not is_sound_cue(e["text"])]
+    return (
+        keep if len(keep) >= max(10, len(entries) // 2) else list(range(len(entries)))
+    )
+
+
 def parse_subtitle(path: str) -> list[dict]:
     """Parse SRT or VTT file into [{'start': float, 'end': float, 'text': str}]."""
     with open(path, encoding="utf-8-sig") as f:
@@ -781,6 +807,7 @@ LINE_MATCH = {"text": 0.6, "translate": 0.35}
 AGREE_TOLERANCE = 2.0  # s: Whisper segment starts wobble this much
 MIN_LEAD = 2.0  # the winning offset needs this many times the best rival's votes
 MIN_AGREEING = 3
+FEW_AGREEING = 8  # fewer than this need the voice track to confirm them
 
 
 def line_matches(
@@ -2315,6 +2342,11 @@ def write_output(args, entries: list[dict], diff, scale: float = 1.0) -> None:
     if not args.output:
         return
     parts = diff if isinstance(diff, list) else [(0, diff)]
+    spoken = getattr(args, "spoken", None)
+    if spoken is not None:
+        # The parts count spoken lines; a sound cue goes with the line before.
+        parts = [(spoken[i] if i else 0, d) for i, d in parts]
+        entries = args.all_entries
     shifted = apply_parts(entries, parts, scale)
     dropped = len(entries) - len(shifted)
     write_subtitle(args.output, shifted)
@@ -2325,8 +2357,52 @@ def write_output(args, entries: list[dict], diff, scale: float = 1.0) -> None:
     print(f"\nFixed subtitles written to: {args.output}")
 
 
+# Searched only when nothing fits within the usual window, and only if the
+# user didn't set --max-shift: a TV recording that started half an hour early
+# (the programme before it overran) puts the whole film that much later.
+WIDE_SHIFT = 3600.0
+
+
+def _passes(args, found) -> bool:
+    """Would report_timing write this result?"""
+    if found is None:
+        return False
+    _, score, peak_ratio, _, _, parts, conflict = found
+    threshold = args.threshold if args.threshold is not None else TIMING_THRESHOLD
+    if len(parts) == 1 and (score < threshold or peak_ratio < args.min_peak_ratio):
+        return False
+    return conflict is None
+
+
+def widen_search(args, entries: list[dict], found):
+    """If `found` is a refusal, look up to an hour either way, one offset only."""
+    if _passes(args, found) or not getattr(args, "may_widen", False):
+        return found
+    print(
+        f"\nNothing fits within {args.max_shift:g} s. Searching up to "
+        f"{WIDE_SHIFT / 60:.0f} minutes either way, in case the recording "
+        "started early …"
+    )
+    wide = timing_alignment(
+        args.video,
+        entries,
+        WIDE_SHIFT,
+        try_scales=not args.no_rescale,
+        refine=not args.no_refine,
+        cuts=False,
+        min_ratio=args.min_peak_ratio,
+    )
+    # An answer inside the usual window was already turned down above.
+    if _passes(args, wide) and abs(wide[0]) > args.max_shift:
+        args.max_shift = WIDE_SHIFT
+        return wide
+    print("  nothing further out either.")
+    return found
+
+
 def report_timing(args, entries: list[dict], found) -> None:
     """Print a timing result and write the output, or explain the refusal."""
+    found = widen_search(args, entries, found)
     if found is None:
         print(f"\nCouldn't find an alignment. {TIMING_HINT}", file=sys.stderr)
         sys.exit(1)
@@ -2554,8 +2630,9 @@ def main():
     ap.add_argument(
         "--max-shift",
         type=float,
-        default=300.0,
-        help="Largest offset to search for [default: 300 s]",
+        default=None,
+        help="Largest offset to search for [default: 300 s, then up to an "
+        "hour if nothing fits]",
     )
     ap.add_argument(
         "--no-refine",
@@ -2609,6 +2686,9 @@ def main():
         f"{cache_dir()}, at most {CACHE_MAX_BYTES >> 20} MB)",
     )
     args = ap.parse_args()
+    args.may_widen = args.max_shift is None
+    if args.max_shift is None:
+        args.max_shift = 300.0
     FFMPEG_STALL = args.ffmpeg_timeout
     DECODE_JOBS = max(1, args.jobs)
     USE_CACHE = not args.no_cache
@@ -2625,6 +2705,14 @@ def main():
             f"  the times start over at line {i + 1}: two discs' subtitles in "
             "one file. Lining the second up after the first."
         )
+    spoken = spoken_lines(entries)
+    if len(spoken) < len(entries):
+        print(
+            f"  {len(entries) - len(spoken)} lines are only sounds, like "
+            "[door slams]: lining up on the speech, then moving them with it"
+        )
+        args.all_entries, args.spoken = entries, spoken
+        entries = [entries[i] for i in spoken]
 
     # A track that stops a third of the way in is one disc of a multi-disc rip,
     # not a subtitle file for this film.  Aligning it would succeed on the part
@@ -2984,6 +3072,26 @@ def main():
                 f"(correlation {rscore:.3f})"
             )
             diff = new_diff
+        elif n_agree < FEW_AGREEING and not args.no_refine:
+            # A handful of Whisper lines places the film to within a second or
+            # so, and the voice track couldn't sharpen it: not good enough to
+            # write.  The whole film's speech timing decides instead.
+            print(
+                f"\nOnly {n_agree} lines agree and the voice track can't sharpen "
+                "them.\nTrying speech timing across the whole film instead …"
+            )
+            found = timing_alignment(
+                args.video,
+                entries,
+                args.max_shift,
+                try_scales=not args.no_rescale,
+                refine=not args.no_refine,
+                cuts=not args.no_cuts,
+                min_ratio=args.min_peak_ratio,
+                film=voice.film() if voice is not None else None,
+            )
+            report_timing(args, entries, found)
+            return
 
         # The words matched one minute of the film.  Check the rest of it
         # fits the same offset, and split the file where a scene was cut.

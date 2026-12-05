@@ -1,3 +1,4 @@
+import argparse
 import random
 import sys
 from pathlib import Path
@@ -551,3 +552,45 @@ def test_join_discs_leaves_a_stray_line_alone():
     lines[50] = {**lines[50], "start": 3.0, "end": 4.0}  # one mistimed line
     out, joins = main.join_discs(lines)
     assert joins == [] and out == lines
+
+
+def test_is_sound_cue_spots_bracketed_sounds_only():
+    assert main.is_sound_cue("[door slams]")
+    assert main.is_sound_cue("(laughs)\n[music]")
+    assert main.is_sound_cue("<i>[thunder]</i>")
+    assert main.is_sound_cue("[door slams")  # closing bracket lost
+    assert not main.is_sound_cue("[door slams]\n- Who's there?")
+    assert not main.is_sound_cue("(whispering) Over here.")
+    assert not main.is_sound_cue("Hello.")
+
+
+def test_sound_cues_move_with_the_speech(tmp_path):
+    entries = []
+    for k in range(30):
+        entries.append({"start": 10.0 * k, "end": 10.0 * k + 2, "text": f"line {k}"})
+        if k % 3 == 0:
+            entries.append(
+                {"start": 10.0 * k + 5, "end": 10.0 * k + 6, "text": "[bang]"}
+            )
+    spoken = main.spoken_lines(entries)
+    assert len(spoken) == 30
+    args = argparse.Namespace(
+        output=str(tmp_path / "out.srt"), all_entries=entries, spoken=spoken
+    )
+    # 20 s of footage added before spoken line 15: from there on, 20 s later
+    main.write_output(args, [entries[i] for i in spoken], [(0, 1.0), (15, -19.0)])
+    out = main.parse_subtitle(args.output)
+    assert len(out) == len(entries)
+    bangs = [o["start"] for o in out if o["text"] == "[bang]"]
+    assert bangs[0] == pytest.approx(5.0 - 1.0)
+    # the bang after line 15 (at 155 s) moves with the second part
+    assert 155.0 + 19.0 in [pytest.approx(b) for b in bangs]
+    assert 125.0 - 1.0 in [pytest.approx(b) for b in bangs]
+
+
+def test_spoken_lines_keeps_everything_if_most_are_sounds():
+    entries = [
+        {"start": float(k), "end": k + 0.5, "text": "[music]"} for k in range(40)
+    ]
+    entries += [{"start": 50.0 + k, "end": 50.5 + k, "text": "hi"} for k in range(5)]
+    assert main.spoken_lines(entries) == list(range(45))
