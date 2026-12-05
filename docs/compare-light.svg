@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="992" height="546" viewBox="0 0 992 546" role="img" aria-label="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 9 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 20 s, ffsubsync 64 s, alass 73 s, lapse 18 s" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
-<rect width="992" height="546" rx="6" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="992" height="592" viewBox="0 0 992 592" role="img" aria-label="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Recording started 25 or 40 minutes early (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 8 s, ffsubsync 6 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 22 s, ffsubsync 64 s, alass 73 s, lapse 17 s" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+<rect width="992" height="592" rx="6" fill="#ffffff"/>
 <text x="455.0" y="26" text-anchor="middle" font-weight="600" fill="#191919">suba</text>
 <text x="605.0" y="26" text-anchor="middle" font-weight="600" fill="#191919">ffsubsync</text>
 <text x="755.0" y="26" text-anchor="middle" font-weight="600" fill="#191919">alass</text>
@@ -65,56 +65,66 @@
 <rect x="833" y="273" width="144" height="40" rx="4" fill="#257de0"/>
 <text x="905.0" y="298.0" text-anchor="middle" fill="#ffffff">✓ 1</text>
 <line x1="12" x2="980" y1="316" y2="316" stroke="#e7e7e7"/>
-<text x="12" y="344.0" fill="#191919">Another film&#x27;s subtitles (5)</text>
+<text x="12" y="344.0" fill="#191919">Recording started 25 or 40 minutes early (4)</text>
 <rect x="383" y="319" width="144" height="40" rx="4" fill="#257de0"/>
-<text x="455.0" y="344.0" text-anchor="middle" fill="#ffffff">✓ refused 5</text>
+<text x="455.0" y="344.0" text-anchor="middle" fill="#ffffff">✓ 4</text>
 <rect x="533" y="319" width="144" height="40" rx="4" fill="#c93545"/>
-<text x="605.0" y="344.0" text-anchor="middle" fill="#ffffff">✗ wrong file ×5</text>
-<rect x="683" y="319" width="144" height="40" rx="4" fill="#c93545"/>
-<text x="755.0" y="336.0" text-anchor="middle" fill="#ffffff">✗ wrong file ×3</text>
-<text x="755.0" y="352.0" text-anchor="middle" fill="#ffffff">couldn&#x27;t read 2</text>
-<rect x="833" y="319" width="144" height="40" rx="4" fill="#257de0"/>
-<text x="905.0" y="344.0" text-anchor="middle" fill="#ffffff">✓ refused 5</text>
+<text x="605.0" y="344.0" text-anchor="middle" fill="#ffffff">✗ 0</text>
+<rect x="683" y="319" width="144" height="40" rx="4" fill="#e8822a"/>
+<text x="755.0" y="344.0" text-anchor="middle" fill="#0b0b0b">~ 1</text>
+<rect x="833" y="319" width="144" height="40" rx="4" fill="#e8822a"/>
+<text x="905.0" y="344.0" text-anchor="middle" fill="#0b0b0b">~ 0, refused 4</text>
 <line x1="12" x2="980" y1="362" y2="362" stroke="#e7e7e7"/>
-<text x="12" y="390.0" fill="#191919">Half a subtitle file, &quot;CD1&quot; (1)</text>
+<text x="12" y="390.0" fill="#191919">Another film&#x27;s subtitles (5)</text>
 <rect x="383" y="365" width="144" height="40" rx="4" fill="#257de0"/>
-<text x="455.0" y="382.0" text-anchor="middle" fill="#ffffff">✓ refused</text>
-<text x="455.0" y="398.0" text-anchor="middle" fill="#ffffff">file incomplete</text>
+<text x="455.0" y="390.0" text-anchor="middle" fill="#ffffff">✓ refused 5</text>
 <rect x="533" y="365" width="144" height="40" rx="4" fill="#c93545"/>
-<text x="605.0" y="382.0" text-anchor="middle" fill="#ffffff">✗ synced half</text>
-<text x="605.0" y="398.0" text-anchor="middle" fill="#ffffff">no warning</text>
+<text x="605.0" y="390.0" text-anchor="middle" fill="#ffffff">✗ wrong file ×5</text>
 <rect x="683" y="365" width="144" height="40" rx="4" fill="#c93545"/>
-<text x="755.0" y="390.0" text-anchor="middle" fill="#ffffff">✗ wrong file</text>
-<rect x="833" y="365" width="144" height="40" rx="4" fill="#e8822a"/>
-<text x="905.0" y="382.0" text-anchor="middle" fill="#0b0b0b">~ refused</text>
-<text x="905.0" y="398.0" text-anchor="middle" fill="#0b0b0b">not sure</text>
+<text x="755.0" y="382.0" text-anchor="middle" fill="#ffffff">✗ wrong file ×3</text>
+<text x="755.0" y="398.0" text-anchor="middle" fill="#ffffff">couldn&#x27;t read 2</text>
+<rect x="833" y="365" width="144" height="40" rx="4" fill="#257de0"/>
+<text x="905.0" y="390.0" text-anchor="middle" fill="#ffffff">✓ refused 5</text>
 <line x1="12" x2="980" y1="408" y2="408" stroke="#e7e7e7"/>
-<text x="12" y="436.0" fill="#191919">Median time, 12-minute short</text>
-<rect x="383" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="455.0" y="436.0" text-anchor="middle" fill="#191919">9 s</text>
-<rect x="533" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="605.0" y="436.0" text-anchor="middle" fill="#191919">7 s</text>
-<rect x="683" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="755.0" y="436.0" text-anchor="middle" fill="#191919">7 s</text>
-<rect x="833" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="905.0" y="436.0" text-anchor="middle" fill="#191919" font-weight="600">4 s</text>
+<text x="12" y="436.0" fill="#191919">Half a subtitle file, &quot;CD1&quot; (1)</text>
+<rect x="383" y="411" width="144" height="40" rx="4" fill="#257de0"/>
+<text x="455.0" y="428.0" text-anchor="middle" fill="#ffffff">✓ refused</text>
+<text x="455.0" y="444.0" text-anchor="middle" fill="#ffffff">file incomplete</text>
+<rect x="533" y="411" width="144" height="40" rx="4" fill="#c93545"/>
+<text x="605.0" y="428.0" text-anchor="middle" fill="#ffffff">✗ synced half</text>
+<text x="605.0" y="444.0" text-anchor="middle" fill="#ffffff">no warning</text>
+<rect x="683" y="411" width="144" height="40" rx="4" fill="#c93545"/>
+<text x="755.0" y="436.0" text-anchor="middle" fill="#ffffff">✗ wrong file</text>
+<rect x="833" y="411" width="144" height="40" rx="4" fill="#e8822a"/>
+<text x="905.0" y="428.0" text-anchor="middle" fill="#0b0b0b">~ refused</text>
+<text x="905.0" y="444.0" text-anchor="middle" fill="#0b0b0b">not sure</text>
 <line x1="12" x2="980" y1="454" y2="454" stroke="#e7e7e7"/>
-<text x="12" y="482.0" fill="#191919">Median time, 2-hour feature</text>
+<text x="12" y="482.0" fill="#191919">Median time, 12-minute short</text>
 <rect x="383" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="455.0" y="482.0" text-anchor="middle" fill="#191919">20 s</text>
+<text x="455.0" y="482.0" text-anchor="middle" fill="#191919">8 s</text>
 <rect x="533" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="605.0" y="482.0" text-anchor="middle" fill="#191919">64 s</text>
+<text x="605.0" y="482.0" text-anchor="middle" fill="#191919">6 s</text>
 <rect x="683" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="755.0" y="482.0" text-anchor="middle" fill="#191919">73 s</text>
+<text x="755.0" y="482.0" text-anchor="middle" fill="#191919">7 s</text>
 <rect x="833" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="905.0" y="482.0" text-anchor="middle" fill="#191919" font-weight="600">18 s</text>
-<rect x="12" y="511" width="18" height="18" rx="4" fill="#257de0"/>
-<text x="21" y="525" text-anchor="middle" font-size="12" fill="#ffffff">✓</text>
-<text x="38" y="525" font-size="13" fill="#666666">all fixed, or a bad subtitle refused</text>
-<rect x="304.4" y="511" width="18" height="18" rx="4" fill="#e8822a"/>
-<text x="313.4" y="525" text-anchor="middle" font-size="12" fill="#0b0b0b">~</text>
-<text x="330.4" y="525" font-size="13" fill="#666666">some fixed, or left alone safely</text>
-<rect x="569.2" y="511" width="18" height="18" rx="4" fill="#c93545"/>
-<text x="578.2" y="525" text-anchor="middle" font-size="12" fill="#ffffff">✗</text>
-<text x="595.2" y="525" font-size="13" fill="#666666">none fixed, or a bad file written</text>
+<text x="905.0" y="482.0" text-anchor="middle" fill="#191919" font-weight="600">4 s</text>
+<line x1="12" x2="980" y1="500" y2="500" stroke="#e7e7e7"/>
+<text x="12" y="528.0" fill="#191919">Median time, 2-hour feature</text>
+<rect x="383" y="503" width="144" height="40" rx="4" fill="#f2f2f2"/>
+<text x="455.0" y="528.0" text-anchor="middle" fill="#191919">22 s</text>
+<rect x="533" y="503" width="144" height="40" rx="4" fill="#f2f2f2"/>
+<text x="605.0" y="528.0" text-anchor="middle" fill="#191919">64 s</text>
+<rect x="683" y="503" width="144" height="40" rx="4" fill="#f2f2f2"/>
+<text x="755.0" y="528.0" text-anchor="middle" fill="#191919">73 s</text>
+<rect x="833" y="503" width="144" height="40" rx="4" fill="#f2f2f2"/>
+<text x="905.0" y="528.0" text-anchor="middle" fill="#191919" font-weight="600">17 s</text>
+<rect x="12" y="557" width="18" height="18" rx="4" fill="#257de0"/>
+<text x="21" y="571" text-anchor="middle" font-size="12" fill="#ffffff">✓</text>
+<text x="38" y="571" font-size="13" fill="#666666">all fixed, or a bad subtitle refused</text>
+<rect x="304.4" y="557" width="18" height="18" rx="4" fill="#e8822a"/>
+<text x="313.4" y="571" text-anchor="middle" font-size="12" fill="#0b0b0b">~</text>
+<text x="330.4" y="571" font-size="13" fill="#666666">some fixed, or left alone safely</text>
+<rect x="569.2" y="557" width="18" height="18" rx="4" fill="#c93545"/>
+<text x="578.2" y="571" text-anchor="middle" font-size="12" fill="#ffffff">✗</text>
+<text x="595.2" y="571" font-size="13" fill="#666666">none fixed, or a bad file written</text>
 </svg>

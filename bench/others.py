@@ -316,6 +316,21 @@ def main():
     out["features"].append(row)
     print(json.dumps(row), flush=True)
 
+    # A recording that started early: the programme before it (here, part of
+    # Sita Sings the Blues) runs first, so the whole film comes that much later.
+    for pad in EARLY_PADS:
+        video = early_recording(pad)
+        for lang in ("en", "fr"):
+            ref = suba.parse_subtitle(str(F.MEDIA / "charade" / f"charade.{lang}.srt"))
+            truth = shifted(ref, pad, 1.0)
+            label = f"Charade, {lang} on a recording that started {pad / 60:g} minutes early"
+            src = WORK / f"ft_early{pad:g}_{lang}.{lang}.srt"
+            suba.write_subtitle(str(src), ref)
+            row = {"case": label, "kind": "early", "before": B.score(truth, src)}
+            fresh_row(row, truth, src, video)
+            out["features"].append(row)
+            print(json.dumps(row), flush=True)
+
     (HERE / "others.json").write_text(json.dumps(out, indent=2))
     write_markdown(out)
 
@@ -341,6 +356,44 @@ def fresh_row(row, truth, src, video):
 # break plays that much later.  Cut at pauses, as broadcasters do.
 TV_BREAKS = [(933.0, 150.0), (2091.0, 180.0), (3345.0, 150.0), (4506.5, 180.0)]
 BROADCAST_BREAKS = [(900.0, 150.0), (2100.0, 180.0), (3300.0, 150.0), (4500.0, 180.0)]
+
+
+EARLY_PADS = (1500.0, 2400.0)
+
+
+def early_recording(pad):
+    """Charade's soundtrack after `pad` seconds of another programme."""
+    dst = F.MEDIA / "charade" / f"charade_early{pad:g}.mka"
+    if dst.exists():
+        return dst
+    fmt = "aformat=sample_rates=48000:channel_layouts=stereo"
+    graph = (
+        f"[0:a]{fmt},atrim=600:{600 + pad:g},asetpts=N/SR/TB[p];"
+        f"[1:a]{fmt},asetpts=N/SR/TB[c];[p][c]concat=n=2:v=0:a=1[out]"
+    )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-i",
+            str(F.MEDIA / "sita" / "sita.mp4"),
+            "-i",
+            str(F.CHARADE),
+            "-filter_complex",
+            graph,
+            "-map",
+            "[out]",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "128k",
+            str(dst),
+        ],
+        check=True,
+    )
+    return dst
 
 
 def tv_recording():
