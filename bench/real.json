@@ -1,0 +1,2591 @@
+[
+ {
+  "file": "real/charade/en-11524334.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade 1963 1080p CRiTERiON BluRay x264 BARC0DE.mkv",
+  "subtitle_id": "10620446",
+  "lines": 1452,
+  "checked": 1267,
+  "ceiling": 0.9984214680347278,
+  "kind": "offset",
+  "shift_start": -12.254999999999995,
+  "shift_end": -12.25500000000011,
+  "suba": {
+   "score": {
+    "within": 0.9936858721389108,
+    "median": 0.25900000000001455,
+    "dropped": 0
+   },
+   "secs": 44.307265758514404,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9921073401736386,
+    "median": 0.27500000000009095,
+    "dropped": 0
+   },
+   "secs": 74.20935535430908,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9913180741910024,
+    "median": 0.3220000000001164,
+    "dropped": 0
+   },
+   "secs": 66.99599552154541,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9936858721389108,
+    "median": 0.1999999999998181,
+    "dropped": 0
+   },
+   "secs": 11.230555057525635,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-9650126.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.criterion.dvdrip",
+  "subtitle_id": "8728832",
+  "lines": 1517,
+  "checked": 1243,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -8.55600000000004,
+  "shift_end": -8.555999999999585,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.28899999999998727,
+    "dropped": 0
+   },
+   "secs": 41.705146074295044,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2860000000000582,
+    "dropped": 0
+   },
+   "secs": 73.31412601470947,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.20199999999999818,
+    "dropped": 0
+   },
+   "secs": 66.94575262069702,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.20100000000002183,
+    "dropped": 0
+   },
+   "secs": 11.46690845489502,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-7018958.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Universal Blu-ray",
+  "subtitle_id": "6064487",
+  "lines": 1536,
+  "checked": 1053,
+  "ceiling": 0.9810066476733144,
+  "kind": "offset",
+  "shift_start": -0.8129999999999882,
+  "shift_end": -0.8299999999999272,
+  "suba": {
+   "score": {
+    "within": 0.9781576448243114,
+    "median": 0.2849999999998545,
+    "dropped": 0
+   },
+   "secs": 43.14557433128357,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9772079772079773,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 72.31606793403625,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9781576448243114,
+    "median": 0.3220000000001164,
+    "dropped": 0
+   },
+   "secs": 66.75022578239441,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9781576448243114,
+    "median": 0.19000000000005457,
+    "dropped": 0
+   },
+   "secs": 12.530149221420288,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/fr-6689932.srt",
+  "film": "charade",
+  "language": "fr",
+  "release": "Charade (1963) 2398ok",
+  "subtitle_id": "5656187",
+  "lines": 1362,
+  "checked": 1278,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -12.099999999999994,
+  "shift_end": -12.100000000000364,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 19.46526050567627,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 73.23930501937866,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2319999999999709,
+    "dropped": 0
+   },
+   "secs": 64.95560598373413,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19099999999980355,
+    "dropped": 0
+   },
+   "secs": 11.490438461303711,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/fr-6688352.srt",
+  "film": "charade",
+  "language": "fr",
+  "release": "Charade_1963_1080p_FR_EN_X264_AAC",
+  "subtitle_id": "5654386",
+  "lines": 1383,
+  "checked": 960,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -8.8449999999998,
+  "shift_end": -8.219500000000153,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.1169999999999618,
+    "dropped": 0
+   },
+   "secs": 17.953778743743896,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.5979166666666667,
+    "median": 0.4284999999997581,
+    "dropped": 0
+   },
+   "secs": 72.0489935874939,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.7666666666666667,
+    "median": 0.29150000000004184,
+    "dropped": 0
+   },
+   "secs": 66.00333046913147,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9510416666666667,
+    "median": 0.2179999999998472,
+    "dropped": 0
+   },
+   "secs": 11.022887229919434,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/charade/en-718618.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade_1963",
+  "subtitle_id": "650559",
+  "lines": 1503,
+  "checked": 1048,
+  "ceiling": 0.982824427480916,
+  "kind": "offset",
+  "shift_start": 21.118999999999915,
+  "shift_end": 20.52599999999984,
+  "suba": {
+   "score": {
+    "within": 0.9790076335877863,
+    "median": 0.23500000000012733,
+    "dropped": 0
+   },
+   "secs": 41.20280694961548,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.8158396946564885,
+    "median": 0.2609999999999957,
+    "dropped": 0
+   },
+   "secs": 73.50539231300354,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.7080152671755725,
+    "median": 0.3510000000001128,
+    "dropped": 0
+   },
+   "secs": 67.16406583786011,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.7604961832061069,
+    "median": 0.3005000000000564,
+    "dropped": 0
+   },
+   "secs": 11.945679426193237,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-718602.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade.1963.1080p.BluRay.x264-CiNEFiLE",
+  "subtitle_id": "650492",
+  "lines": 1480,
+  "checked": 1377,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -12.365000000000009,
+  "shift_end": -12.40899999999965,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11900000000014188,
+    "dropped": 0
+   },
+   "secs": 19.54054045677185,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.1289999999999054,
+    "dropped": 0
+   },
+   "secs": 69.02551984786987,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 63.48186779022217,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.15799999999990177,
+    "dropped": 0
+   },
+   "secs": 11.621590614318848,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-718422.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.Criterion.Collection.1080p.BluRay.x264.anoXmous",
+  "subtitle_id": "650378",
+  "lines": 1398,
+  "checked": 1108,
+  "ceiling": 0.9792418772563177,
+  "kind": "offset",
+  "shift_start": -13.163000000000011,
+  "shift_end": -13.180000000000291,
+  "suba": {
+   "score": {
+    "within": 0.9792418772563177,
+    "median": 0.2849999999998545,
+    "dropped": 0
+   },
+   "secs": 42.01271915435791,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9783393501805054,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 73.3902599811554,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9792418772563177,
+    "median": 0.29300000000000637,
+    "dropped": 0
+   },
+   "secs": 57.9912474155426,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9774368231046932,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.472815990447998,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-718189.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade.1963.Criterion.Collection.1080p.BluRay.x264.anoXmous",
+  "subtitle_id": "650160",
+  "lines": 1487,
+  "checked": 1330,
+  "ceiling": 0.9932330827067669,
+  "kind": "offset",
+  "shift_start": -12.491999999999962,
+  "shift_end": -11.981999999999971,
+  "suba": {
+   "score": {
+    "within": 0.956390977443609,
+    "median": 0.20899999999983265,
+    "dropped": 0
+   },
+   "secs": 19.193506717681885,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.762406015037594,
+    "median": 0.24049999999988358,
+    "dropped": 0
+   },
+   "secs": 64.0799469947815,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.8195488721804511,
+    "median": 0.1325000000001637,
+    "dropped": 0
+   },
+   "secs": 59.293389558792114,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.8902255639097745,
+    "median": 0.15249999999969077,
+    "dropped": 0
+   },
+   "secs": 8.100085735321045,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/charade/en-717751.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade (1963) 23.976 ftp must 2 sec foewarded for 113.34 min version",
+  "subtitle_id": "649810",
+  "lines": 1493,
+  "checked": 1067,
+  "ceiling": 0.9821930646672915,
+  "kind": "offset",
+  "shift_start": -12.413000000000011,
+  "shift_end": -12.430000000000291,
+  "suba": {
+   "score": {
+    "within": 0.979381443298969,
+    "median": 0.2829999999999586,
+    "dropped": 0
+   },
+   "secs": 41.408584117889404,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.979381443298969,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 64.12410044670105,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9803186504217432,
+    "median": 0.3220000000001164,
+    "dropped": 0
+   },
+   "secs": 58.38374137878418,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.979381443298969,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 7.744975566864014,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-717715.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade (1963)[DVDRip][big_dad_e]",
+  "subtitle_id": "649774",
+  "lines": 1488,
+  "checked": 1373,
+  "ceiling": 0.9927166788055353,
+  "kind": "offset",
+  "shift_start": -10.160000000000082,
+  "shift_end": -9.701999999999316,
+  "suba": {
+   "score": {
+    "within": 0.9570284049526584,
+    "median": 0.2249999999994543,
+    "dropped": 0
+   },
+   "secs": 19.01928687095642,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.775673707210488,
+    "median": 0.22399999999925058,
+    "dropped": 0
+   },
+   "secs": 64.10666012763977,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9140568099053168,
+    "median": 0.28499999999996817,
+    "dropped": 0
+   },
+   "secs": 59.013792753219604,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9388201019664967,
+    "median": 0.125,
+    "dropped": 0
+   },
+   "secs": 8.576033592224121,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/charade/en-717705.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "charade.1963.criterion.dvdrip.x264-NoGrp",
+  "subtitle_id": "649759",
+  "lines": 1503,
+  "checked": 1048,
+  "ceiling": 0.982824427480916,
+  "kind": "offset",
+  "shift_start": -10.576999999999998,
+  "shift_end": -10.577000000000226,
+  "suba": {
+   "score": {
+    "within": 0.9790076335877863,
+    "median": 0.27700000000004366,
+    "dropped": 0
+   },
+   "secs": 41.87045764923096,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9790076335877863,
+    "median": 0.27700000000004366,
+    "dropped": 0
+   },
+   "secs": 64.53287696838379,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9790076335877863,
+    "median": 0.2139999999999418,
+    "dropped": 0
+   },
+   "secs": 59.620941162109375,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9790076335877863,
+    "median": 0.20600000000013097,
+    "dropped": 0
+   },
+   "secs": 9.477776527404785,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/fr-716681.srt",
+  "film": "charade",
+  "language": "fr",
+  "release": "Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub.WunSeeDee.French",
+  "subtitle_id": "648756",
+  "lines": 1362,
+  "checked": 1278,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -8.599999999999994,
+  "shift_end": -8.600000000000364,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 18.1513991355896,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 70.01309275627136,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2319999999999709,
+    "dropped": 0
+   },
+   "secs": 58.65217351913452,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19099999999980355,
+    "dropped": 0
+   },
+   "secs": 8.607611417770386,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-716400.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.1080p.BluRay.x264-CiNEFiLE",
+  "subtitle_id": "648558",
+  "lines": 1493,
+  "checked": 1067,
+  "ceiling": 0.9821930646672915,
+  "kind": "offset",
+  "shift_start": -12.413000000000011,
+  "shift_end": -12.430000000000291,
+  "suba": {
+   "score": {
+    "within": 0.979381443298969,
+    "median": 0.2829999999999586,
+    "dropped": 0
+   },
+   "secs": 41.77479028701782,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.979381443298969,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 64.50680541992188,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9803186504217432,
+    "median": 0.3220000000001164,
+    "dropped": 0
+   },
+   "secs": 58.09134578704834,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.979381443298969,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.397155284881592,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-716374.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade (1963)",
+  "subtitle_id": "648536",
+  "lines": 1404,
+  "checked": 1106,
+  "ceiling": 0.9810126582278481,
+  "kind": "in sync",
+  "shift_start": -0.4130000000000109,
+  "shift_end": -0.43000000000029104,
+  "suba": {
+   "score": {
+    "within": 0.9810126582278481,
+    "median": 0.2880000000000109,
+    "dropped": 0
+   },
+   "secs": 42.19902992248535,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9801084990958409,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 64.35346341133118,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9792043399638336,
+    "median": 0.10500000000001819,
+    "dropped": 0
+   },
+   "secs": 58.31903672218323,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9792043399638336,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 7.832902908325195,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/en-716276.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.BRRip.H264.AAC.Gopo",
+  "subtitle_id": "648417",
+  "lines": 1404,
+  "checked": 1106,
+  "ceiling": 0.9810126582278481,
+  "kind": "offset",
+  "shift_start": -12.413000000000011,
+  "shift_end": -12.430000000000291,
+  "suba": {
+   "score": {
+    "within": 0.9801084990958409,
+    "median": 0.28099999999994907,
+    "dropped": 0
+   },
+   "secs": 41.247345209121704,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9801084990958409,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 64.00256443023682,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9792043399638336,
+    "median": 0.10500000000001819,
+    "dropped": 0
+   },
+   "secs": 57.768980979919434,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9792043399638336,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.36896800994873,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-716182.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.720p.BluRay.x264-CiNEFiLE",
+  "subtitle_id": "648317",
+  "lines": 1405,
+  "checked": 1064,
+  "ceiling": 0.9802631578947368,
+  "kind": "offset",
+  "shift_start": -12.413000000000011,
+  "shift_end": -12.430000000000291,
+  "suba": {
+   "score": {
+    "within": 0.9793233082706767,
+    "median": 0.28099999999994907,
+    "dropped": 0
+   },
+   "secs": 43.342390298843384,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9793233082706767,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 63.60787749290466,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9802631578947368,
+    "median": 0.3000000000001819,
+    "dropped": 0
+   },
+   "secs": 58.195990562438965,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9783834586466166,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 7.819070816040039,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-716142.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.720p.BluRay.x264-CiNEFiLE",
+  "subtitle_id": "648290",
+  "lines": 1493,
+  "checked": 1018,
+  "ceiling": 0.981335952848723,
+  "kind": "offset",
+  "shift_start": -12.413000000000011,
+  "shift_end": -12.430000000000291,
+  "suba": {
+   "score": {
+    "within": 0.9783889980353635,
+    "median": 0.28300000000001546,
+    "dropped": 0
+   },
+   "secs": 43.61112999916077,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9783889980353635,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 64.1316454410553,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9793713163064833,
+    "median": 0.3220000000001164,
+    "dropped": 0
+   },
+   "secs": 58.26110911369324,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9783889980353635,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.328736066818237,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-715871.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub.WunSeeDee.Portugese",
+  "subtitle_id": "648038",
+  "lines": 1487,
+  "checked": 1373,
+  "ceiling": 0.9941733430444283,
+  "kind": "offset",
+  "shift_start": -8.95699999999988,
+  "shift_end": -8.555000000000291,
+  "suba": {
+   "score": {
+    "within": 0.956300072833212,
+    "median": 0.20200000000022555,
+    "dropped": 0
+   },
+   "secs": 19.11937689781189,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.8018936635105608,
+    "median": 0.20100000000002183,
+    "dropped": 0
+   },
+   "secs": 63.942314863204956,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9184268026219956,
+    "median": 0.2619999999999436,
+    "dropped": 0
+   },
+   "secs": 59.06988215446472,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.8914785142024764,
+    "median": 0.1449999999999818,
+    "dropped": 0
+   },
+   "secs": 8.625667333602905,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/charade/fr-715787.srt",
+  "film": "charade",
+  "language": "fr",
+  "release": "Charade.1963.720p.BluRay.x264-CiNEFiLE",
+  "subtitle_id": "647979",
+  "lines": 1383,
+  "checked": 960,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -12.0,
+  "shift_end": -12.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11000000000001364,
+    "dropped": 0
+   },
+   "secs": 18.831663608551025,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 64.30099630355835,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.13400000000001455,
+    "dropped": 0
+   },
+   "secs": 57.729225158691406,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.43158745765686,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-715765.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.CRiTERiON.720p.BluRay.x264-CiNEFiLE",
+  "subtitle_id": "647959",
+  "lines": 1404,
+  "checked": 1106,
+  "ceiling": 0.9810126582278481,
+  "kind": "offset",
+  "shift_start": -12.413000000000011,
+  "shift_end": -12.430000000000291,
+  "suba": {
+   "score": {
+    "within": 0.9801084990958409,
+    "median": 0.28099999999994907,
+    "dropped": 0
+   },
+   "secs": 44.05370020866394,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.9801084990958409,
+    "median": 0.2820000000001528,
+    "dropped": 0
+   },
+   "secs": 64.35879683494568,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9792043399638336,
+    "median": 0.10500000000001819,
+    "dropped": 0
+   },
+   "secs": 57.85170578956604,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.9792043399638336,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.428257703781128,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/en-715760.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub.WunSeeDee",
+  "subtitle_id": "647900",
+  "lines": 1517,
+  "checked": 1243,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -9.081000000000017,
+  "shift_end": -9.081000000000131,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2860000000000582,
+    "dropped": 0
+   },
+   "secs": 45.40346908569336,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.28099999999994907,
+    "dropped": 0
+   },
+   "secs": 64.31516098976135,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.20200000000022555,
+    "dropped": 0
+   },
+   "secs": 57.97490739822388,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.1999999999999318,
+    "dropped": 0
+   },
+   "secs": 7.972775459289551,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-715629.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub.WunSeeDee",
+  "subtitle_id": "647827",
+  "lines": 1488,
+  "checked": 1373,
+  "ceiling": 0.9941733430444283,
+  "kind": "offset",
+  "shift_start": -8.257000000000062,
+  "shift_end": -7.854999999999563,
+  "suba": {
+   "score": {
+    "within": 0.9592134013109979,
+    "median": 0.20699999999987995,
+    "dropped": 0
+   },
+   "secs": 19.079041004180908,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.8018936635105608,
+    "median": 0.20100000000002183,
+    "dropped": 0
+   },
+   "secs": 64.09973764419556,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9184268026219956,
+    "median": 0.2619999999999436,
+    "dropped": 0
+   },
+   "secs": 59.087124824523926,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.8914785142024764,
+    "median": 0.1449999999999818,
+    "dropped": 0
+   },
+   "secs": 8.608575820922852,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-715467.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub.WunSeeDee",
+  "subtitle_id": "647687",
+  "lines": 1482,
+  "checked": 1379,
+  "ceiling": 1.0,
+  "kind": "offset",
+  "shift_start": -8.329999999999927,
+  "shift_end": -8.329999999999927,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.08199999999987995,
+    "dropped": 0
+   },
+   "secs": 18.542908668518066,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 64.12525033950806,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19700000000011642,
+    "dropped": 0
+   },
+   "secs": 58.83156061172485,
+   "code": 0,
+   "outcome": "fixed"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.15200000000004366,
+    "dropped": 0
+   },
+   "secs": 8.343916654586792,
+   "code": 0,
+   "outcome": "fixed"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-715433.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade.(1963).DVDRip.DivX-Namron.avi",
+  "subtitle_id": "647650",
+  "lines": 1482,
+  "checked": 1379,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.08199999999987995,
+    "dropped": 0
+   },
+   "secs": 18.29497241973877,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11000000000001364,
+    "dropped": 0
+   },
+   "secs": 64.07968020439148,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19700000000011642,
+    "dropped": 0
+   },
+   "secs": 59.7222945690155,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.15200000000004366,
+    "dropped": 0
+   },
+   "secs": 7.811136960983276,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/pt-BR-714990.srt",
+  "film": "charade",
+  "language": "pt-BR",
+  "release": "Charade (1963) 700,31MB",
+  "subtitle_id": "647244",
+  "lines": 1488,
+  "checked": 1373,
+  "ceiling": 0.9934450109249818,
+  "kind": "offset",
+  "shift_start": -1.4829999999999472,
+  "shift_end": -1.48700000000008,
+  "suba": {
+   "score": {
+    "within": 0.9606700655498908,
+    "median": 0.1979999999998654,
+    "dropped": 0
+   },
+   "secs": 19.261520385742188,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.8805535324107793,
+    "median": 0.113999999999578,
+    "dropped": 0
+   },
+   "secs": 63.89681649208069,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.9002184996358339,
+    "median": 0.08500000000003638,
+    "dropped": 0
+   },
+   "secs": 59.283326387405396,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.8594319009468318,
+    "median": 0.05600000000004002,
+    "dropped": 0
+   },
+   "secs": 8.724326133728027,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/charade/fr-714986.srt",
+  "film": "charade",
+  "language": "fr",
+  "release": "Charade",
+  "subtitle_id": "647229",
+  "lines": 1364,
+  "checked": 1278,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.4000000000000057,
+  "shift_end": 0.3999999999996362,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 18.361945152282715,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.09999999999990905,
+    "dropped": 0
+   },
+   "secs": 64.08782410621643,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2319999999999709,
+    "dropped": 0
+   },
+   "secs": 57.78449535369873,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19099999999980355,
+    "dropped": 0
+   },
+   "secs": 8.216629981994629,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/fr-714776.srt",
+  "film": "charade",
+  "language": "fr",
+  "release": "Charade.1963.DVDRip.DivX",
+  "subtitle_id": "647049",
+  "lines": 1384,
+  "checked": 929,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.39999999999997726,
+  "shift_end": 0.3999999999996362,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11000000000001364,
+    "dropped": 0
+   },
+   "secs": 18.516760110855103,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11000000000001364,
+    "dropped": 0
+   },
+   "secs": 64.11035394668579,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.13400000000001455,
+    "dropped": 0
+   },
+   "secs": 57.747352600097656,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.317698001861572,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/en-714796.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade (1963)",
+  "subtitle_id": "647067",
+  "lines": 1428,
+  "checked": 1310,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.29399999999986903,
+    "dropped": 0
+   },
+   "secs": 49.166271448135376,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2799999999999727,
+    "dropped": 0
+   },
+   "secs": 64.51943230628967,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11700000000018917,
+    "dropped": 0
+   },
+   "secs": 58.30479645729065,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.20100000000002183,
+    "dropped": 0
+   },
+   "secs": 8.213122844696045,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/fr-714848.srt",
+  "film": "charade",
+  "language": "fr",
+  "release": "Charade (1963)",
+  "subtitle_id": "647116",
+  "lines": 1384,
+  "checked": 960,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.39999999999997726,
+  "shift_end": 0.3999999999996362,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11000000000001364,
+    "dropped": 0
+   },
+   "secs": 19.26663827896118,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.11000000000001364,
+    "dropped": 0
+   },
+   "secs": 63.89436650276184,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.13400000000001455,
+    "dropped": 0
+   },
+   "secs": 57.3698308467865,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.19200000000000728,
+    "dropped": 0
+   },
+   "secs": 8.270949840545654,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/en-714834.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade (1963) DVDRip (SiRiUs sHaRe)",
+  "subtitle_id": "647104",
+  "lines": 1517,
+  "checked": 1243,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2919999999999163,
+    "dropped": 0
+   },
+   "secs": 50.81943225860596,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2799999999999727,
+    "dropped": 0
+   },
+   "secs": 63.926753520965576,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.17599999999993088,
+    "dropped": 0
+   },
+   "secs": 58.201579332351685,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.20100000000002183,
+    "dropped": 0
+   },
+   "secs": 8.626887321472168,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/pt-PT-714816.srt",
+  "film": "charade",
+  "language": "pt-PT",
+  "release": "Charade (1963)",
+  "subtitle_id": "647085",
+  "lines": 1490,
+  "checked": 1378,
+  "ceiling": 0.9941944847605225,
+  "kind": "offset",
+  "shift_start": 0.20900000000006003,
+  "shift_end": -0.5249999999996362,
+  "suba": {
+   "score": null,
+   "secs": 30.35210156440735,
+   "code": 1,
+   "outcome": "refused"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.420899854862119,
+    "median": 0.6080000000001746,
+    "dropped": 0
+   },
+   "secs": 64.1009111404419,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.006531204644412192,
+    "median": 81.55950000000007,
+    "dropped": 0
+   },
+   "secs": 57.59657144546509,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": null,
+   "secs": 17.43762469291687,
+   "code": 3,
+   "outcome": "refused"
+  }
+ },
+ {
+  "file": "real/charade/en-714822.srt",
+  "film": "charade",
+  "language": "en",
+  "release": "Charade (1963)",
+  "subtitle_id": "647091",
+  "lines": 1516,
+  "checked": 1297,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.004000000000132786,
+  "shift_end": 0.0039999999999054126,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.2860000000000582,
+    "dropped": 0
+   },
+   "secs": 42.28309345245361,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.27599999999983993,
+    "dropped": 0
+   },
+   "secs": 63.94702339172363,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.32600000000002183,
+    "dropped": 0
+   },
+   "secs": 58.55761456489563,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.1959999999999127,
+    "dropped": 0
+   },
+   "secs": 8.391717195510864,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/charade/pt-PT-714802.srt",
+  "film": "charade",
+  "language": "pt-PT",
+  "release": "Charade (1963)",
+  "subtitle_id": "647075",
+  "lines": 1489,
+  "checked": 1365,
+  "ceiling": 0.9941391941391942,
+  "kind": "drift or cut",
+  "shift_start": 17.51800000000003,
+  "shift_end": 13.314000000000306,
+  "suba": {
+   "score": {
+    "within": 0.8117216117216117,
+    "median": 0.15399999999954161,
+    "dropped": 0
+   },
+   "secs": 19.802189111709595,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.42857142857142855,
+    "median": 1.344000000000051,
+    "dropped": 0
+   },
+   "secs": 64.11181378364563,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "alass": {
+   "score": {
+    "within": 0.7934065934065934,
+    "median": 0.1390000000001237,
+    "dropped": 0
+   },
+   "secs": 59.83356761932373,
+   "code": 0,
+   "outcome": "wrong"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.926007326007326,
+    "median": 0.05600000000004002,
+    "dropped": 0
+   },
+   "secs": 8.238946914672852,
+   "code": 0,
+   "outcome": "wrong"
+  }
+ },
+ {
+  "file": "real/tos/en-12012862.srt",
+  "film": "tos",
+  "language": "en",
+  "release": "Tears of Steel (2012)",
+  "subtitle_id": "11116784",
+  "lines": 81,
+  "checked": 39,
+  "ceiling": 0.9230769230769231,
+  "kind": "in sync",
+  "shift_start": -0.25,
+  "shift_end": -0.375,
+  "suba": {
+   "score": {
+    "within": 0.9230769230769231,
+    "median": 0.19999999999998863,
+    "dropped": 0
+   },
+   "secs": 31.822930097579956,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.8717948717948718,
+    "median": 0.22100000000000364,
+    "dropped": 0
+   },
+   "secs": 6.466946363449097,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "alass": {
+   "score": {
+    "within": 0.02564102564102564,
+    "median": 40.49400000000003,
+    "dropped": 0
+   },
+   "secs": 5.028418064117432,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 0.8717948717948718,
+    "median": 0.21199999999998909,
+    "dropped": 0
+   },
+   "secs": 2.368154525756836,
+   "code": 0,
+   "outcome": "broke"
+  }
+ },
+ {
+  "file": "real/tos/nl-917790.srt",
+  "film": "tos",
+  "language": "nl",
+  "release": "Tears Of Steel (2012) 1080p",
+  "subtitle_id": "838432",
+  "lines": 76,
+  "checked": 61,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.833076000213623,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 5.961463689804077,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 55.22399999999999,
+    "dropped": 0
+   },
+   "secs": 5.0510241985321045,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.4507172107696533,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/ja-917774.srt",
+  "film": "tos",
+  "language": "ja",
+  "release": "Tears Of Steel (2012) 1080p",
+  "subtitle_id": "838419",
+  "lines": 76,
+  "checked": 44,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.818120241165161,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 6.557883262634277,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.035,
+    "dropped": 0
+   },
+   "secs": 4.846717357635498,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.2955453395843506,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/de-917750.srt",
+  "film": "tos",
+  "language": "de",
+  "release": "Tears Of Steel (2012) 1080p",
+  "subtitle_id": "838394",
+  "lines": 77,
+  "checked": 58,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.629480361938477,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.05000000000001137,
+    "dropped": 0
+   },
+   "secs": 6.393783092498779,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.017241379310344827,
+    "median": 40.259000000000015,
+    "dropped": 0
+   },
+   "secs": 5.060470342636108,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.286149740219116,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/ru-917763.srt",
+  "film": "tos",
+  "language": "ru",
+  "release": "Tears Of Steel (2012) 1080p",
+  "subtitle_id": "838409",
+  "lines": 76,
+  "checked": 58,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.721698999404907,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 6.427030324935913,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 54.744500000000016,
+    "dropped": 0
+   },
+   "secs": 5.072093725204468,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.287184715270996,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/fr-917727.srt",
+  "film": "tos",
+  "language": "fr",
+  "release": "Tears Of Steel (2012) 1080p",
+  "subtitle_id": "838373",
+  "lines": 76,
+  "checked": 60,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.817302942276001,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 6.445041179656982,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 37.071500000000015,
+    "dropped": 0
+   },
+   "secs": 4.5895233154296875,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.06999999999999318,
+    "dropped": 0
+   },
+   "secs": 2.2938179969787598,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/es-917739.srt",
+  "film": "tos",
+  "language": "es",
+  "release": "Tears Of Steel (2012) 1080p",
+  "subtitle_id": "838382",
+  "lines": 76,
+  "checked": 61,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.942444324493408,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.05000000000001137,
+    "dropped": 0
+   },
+   "secs": 6.441769599914551,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.71800000000002,
+    "dropped": 0
+   },
+   "secs": 5.0275187492370605,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.295253276824951,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/en-917711.srt",
+  "film": "tos",
+  "language": "en",
+  "release": "Tears Of Steel (2012) 1080p",
+  "subtitle_id": "838359",
+  "lines": 76,
+  "checked": 59,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 19.74075150489807,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.05000000000001137,
+    "dropped": 0
+   },
+   "secs": 6.470370292663574,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.334,
+    "dropped": 0
+   },
+   "secs": 5.112309217453003,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.2964718341827393,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/en-917635.srt",
+  "film": "tos",
+  "language": "en",
+  "release": "Tears.of.Steel.2012.4K.[3840x1714].x264.anoXmous",
+  "subtitle_id": "838284",
+  "lines": 76,
+  "checked": 61,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 19.634724378585815,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 6.440074682235718,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.80500000000001,
+    "dropped": 0
+   },
+   "secs": 5.05242657661438,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.3301899433135986,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/it-917443.srt",
+  "film": "tos",
+  "language": "it",
+  "release": "TOS",
+  "subtitle_id": "838098",
+  "lines": 76,
+  "checked": 61,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.563084840774536,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 6.3648364543914795,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.33499999999998,
+    "dropped": 0
+   },
+   "secs": 5.035596609115601,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.2868683338165283,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/es-917388.srt",
+  "film": "tos",
+  "language": "es",
+  "release": "TOS",
+  "subtitle_id": "838039",
+  "lines": 76,
+  "checked": 62,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.881197929382324,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 5.9176037311553955,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.52699999999999,
+    "dropped": 0
+   },
+   "secs": 5.109329462051392,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.3064944744110107,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/de-917369.srt",
+  "film": "tos",
+  "language": "de",
+  "release": "TOS",
+  "subtitle_id": "838025",
+  "lines": 76,
+  "checked": 61,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.787968873977661,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 6.467613220214844,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.80500000000001,
+    "dropped": 0
+   },
+   "secs": 5.0245490074157715,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.2893919944763184,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/en-917137.srt",
+  "film": "tos",
+  "language": "en",
+  "release": "Tears of Steel (2012)",
+  "subtitle_id": "837817",
+  "lines": 71,
+  "checked": 56,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 20.61504340171814,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.05000000000001137,
+    "dropped": 0
+   },
+   "secs": 6.471159219741821,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 32.198999999999984,
+    "dropped": 0
+   },
+   "secs": 4.616564035415649,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.214625358581543,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/tos/ru-917081.srt",
+  "film": "tos",
+  "language": "ru",
+  "release": "Tears of steel",
+  "subtitle_id": "837755",
+  "lines": 76,
+  "checked": 58,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 7.798800945281982,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.060000000000002274,
+    "dropped": 0
+   },
+   "secs": 6.367948770523071,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.0,
+    "median": 40.97549999999998,
+    "dropped": 0
+   },
+   "secs": 5.085844993591309,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0799999999999983,
+    "dropped": 0
+   },
+   "secs": 2.301816701889038,
+   "code": 0,
+   "outcome": "kept"
+  }
+ },
+ {
+  "file": "real/sita/pt-BR-4371720.srt",
+  "film": "sita",
+  "language": "pt-BR",
+  "release": "Sita sings the Blues",
+  "subtitle_id": "4282877",
+  "lines": 686,
+  "checked": 580,
+  "ceiling": 1.0,
+  "kind": "in sync",
+  "shift_start": 0.0,
+  "shift_end": 0.0,
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.03999999999996362,
+    "dropped": 0
+   },
+   "secs": 13.125182867050171,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.03999999999996362,
+    "dropped": 0
+   },
+   "secs": 39.99643850326538,
+   "code": 0,
+   "outcome": "kept"
+  },
+  "alass": {
+   "score": {
+    "within": 0.013793103448275862,
+    "median": 28.474500000000006,
+    "dropped": 0
+   },
+   "secs": 33.54415488243103,
+   "code": 0,
+   "outcome": "broke"
+  },
+  "lapse": {
+   "score": {
+    "within": 1.0,
+    "median": 0.18399999999996908,
+    "dropped": 0
+   },
+   "secs": 5.8194239139556885,
+   "code": 0,
+   "outcome": "kept"
+  }
+ }
+]

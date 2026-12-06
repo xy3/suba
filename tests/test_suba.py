@@ -594,3 +594,89 @@ def test_spoken_lines_keeps_everything_if_most_are_sounds():
     ]
     entries += [{"start": 50.0 + k, "end": 50.5 + k, "text": "hi"} for k in range(5)]
     assert main.spoken_lines(entries) == list(range(45))
+
+
+def _drifting_voice(entries, diff, slope, length):
+    """A voice track where line t is heard at t - (diff + slope * t)."""
+    import numpy as np
+
+    voice = np.zeros(int(length / main.VOICE_RES))
+    for e in entries:
+        d = diff + slope * e["start"]
+        a = int((e["start"] - d) / main.VOICE_RES)
+        b = int((e["end"] - d) / main.VOICE_RES)
+        voice[max(0, a) : max(0, b)] = 1.0
+    return voice
+
+
+def _film_lines(n=1200, seed=3):
+    import random
+
+    rng, t, out = random.Random(seed), 30.0, []
+    for _ in range(n):
+        d = rng.uniform(1.0, 3.5)
+        out.append({"start": t, "end": t + d, "text": "x"})
+        t += d + rng.expovariate(1 / 2.5)
+    return out
+
+
+def test_fit_drift_finds_a_slow_drift_and_folds_it_into_the_scale():
+    entries = _film_lines()
+    span = entries[-1]["start"]
+    slope = 0.9 / span  # 0.9 s over the film
+    voice = _drifting_voice(entries, 12.0, slope, span + 60)
+    drift = main.fit_drift(voice, 0.0, entries, 12.0 + slope * span / 2)
+    assert drift is not None
+    diff, scale = main.apply_drift(drift, 12.0, 1.0)
+    for e in (entries[0], entries[len(entries) // 2], entries[-1]):
+        want = e["start"] - (12.0 + slope * e["start"])
+        assert abs(e["start"] * scale - diff - want) < 0.05
+
+
+def test_fit_drift_leaves_a_steady_offset_alone():
+    entries = _film_lines()
+    voice = _drifting_voice(entries, 12.0, 0.0, entries[-1]["start"] + 60)
+    assert main.fit_drift(voice, 0.0, entries, 12.0) is None
+
+
+def test_fit_drift_needs_enough_of_the_film():
+    entries = _film_lines(n=300)
+    span = entries[-1]["start"]
+    voice = _drifting_voice(entries, 0.0, 0.9 / span, span + 60)
+    assert main.fit_drift(voice, 0.0, entries, 0.45) is None
+
+
+def test_follow_wander_keeps_real_wander_and_drops_a_spike():
+    xs = [100.0 * k for k in range(8)]
+    wander = [0.2, -0.35, 0.1, -0.5, 0.15, -0.6, 0.1, -0.4]
+    got = main.follow_wander(xs, wander, 0.0)
+    assert got is not None and got[1] == wander
+    spike = [0.0, 0.05, 1.2, 0.0, -0.05, 0.4, 0.35, 0.05]
+    got = main.follow_wander(xs, spike, 0.0)
+    assert got is not None and abs(got[1][2] - 0.025) < 1e-9 and got[1][5] == 0.4
+
+
+def test_follow_wander_ignores_one_odd_stretch_or_the_credits():
+    xs = [100.0 * k for k in range(8)]
+    assert (
+        main.follow_wander(xs, [0.0, 0.05, 0.0, 0.45, 0.0, 0.05, 0.0, 0.0], 0.0) is None
+    )
+    assert (
+        main.follow_wander(xs, [0.0, 0.05, 0.0, 0.05, 0.0, 0.05, 0.0, 0.42], 0.0)
+        is None
+    )
+
+
+def test_follow_wander_leaves_a_steady_file_alone():
+    xs = [100.0 * k for k in range(8)]
+    assert (
+        main.follow_wander(xs, [0.1, -0.1, 0.05, 0.2, -0.15, 0.0, 0.1, -0.2], 0.0)
+        is None
+    )
+
+
+def test_apply_warp_moves_each_line_by_its_own_offset():
+    entries = [{"start": t, "end": t + 1.0, "text": str(t)} for t in (0.0, 50.0, 100.0)]
+    out = main.apply_warp(entries, ([0.0, 100.0], [1.0, 3.0]), 1.0)
+    assert [o["start"] for o in out] == [-1.0, 48.0, 97.0]
+    assert all(o["end"] - o["start"] == 1.0 for o in out)

@@ -6,6 +6,7 @@ import difflib
 import hashlib
 import os
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -1165,9 +1166,11 @@ def timing_alignment(
     `film` is what was already heard in it (FilmAudio); without it, the film
     is read now, or taken from the cache.
 
-    Returns (diff, score, peak_ratio, scale, scale_label, parts, conflict); a
-    subtitle timestamp maps to video time as `t * scale - diff`, or, when the
-    film was recut, `parts` holds a diff per run of lines (see find_cuts).
+    Returns (diff, score, peak_ratio, scale, scale_label, parts, conflict,
+    warp); a subtitle timestamp maps to video time as `t * scale - diff`, or,
+    when the film was recut, `parts` holds a diff per run of lines (see
+    find_cuts), or, when the timing wanders, `warp` an offset per stretch
+    (see follow_film).
 
     A five-minute sample is enough when the audio is clean, but a scored feature
     film needs the whole thing: the pauses that carry the signal are rarer and
@@ -1280,6 +1283,7 @@ def timing_alignment(
                         f"on {best[5]}"
                     )
                 break
+    warp = None
     if best[1] >= TIMING_THRESHOLD or len(parts) > 1:  # no polish for a refusal
         voice = film.voice_between(lo, hi) if refine else None
         if len(parts) > 1:
@@ -1296,7 +1300,15 @@ def timing_alignment(
                     )
                 best = (snapped[0], *best[1:])
                 parts = [(0, snapped[0])]
-    return (*best[:5], parts, conflict)
+            diff, scale, warp, note = follow_film(voice, lo, scaled, best[0], best[3])
+            if note is not None:
+                if verbose:
+                    print(f"  {note}")
+                if scale != best[3]:
+                    label = (best[4] if best[3] != 1.0 else "native") + ", plus "
+                    best = (diff, *best[1:3], scale, label + DRIFT_LABEL, *best[5:])
+                parts = [(0, diff)]
+    return (*best[:5], parts, conflict, warp)
 
 
 # --------------------------------------------------------------------------- #
@@ -2190,6 +2202,163 @@ def best_mask(candidates, t0: float, entries, diff: float):
     return None if best is None else best[1]
 
 
+# --------------------------------------------------------------------------- #
+# Slow drift: a fraction of a second gained or lost over the film
+# --------------------------------------------------------------------------- #
+#
+# Subtitles timed on a slightly different encode, or rounded on export, can
+# start right and end most of a second out.  No frame-rate conversion
+# explains it (those are 0.1% or 4%), and one offset leaves the start or the
+# end wrong.  Sharpening every stretch of ~120 lines on its own shows it: the
+# offsets climb in a straight line.  Only a clear, straight climb counts; the
+# usual wobble of a tenth of a second between stretches is left alone.
+
+DRIFT_PIECE_LINES = 120
+DRIFT_MIN_PIECES = 6
+DRIFT_MIN = 0.3  # s across the film below which a drift isn't worth fixing
+DRIFT_WINDOW = 1.5  # s either side of the film's offset each stretch may sit
+DRIFT_FIT = 0.12  # s: stretches must sit this close to the line, at the median
+
+
+def _theil_sen(xs, ys):
+    """Slope and intercept of the line through (xs, ys), outliers ignored."""
+    slopes = [
+        (ys[j] - ys[i]) / (xs[j] - xs[i])
+        for i in range(len(xs))
+        for j in range(i + 1, len(xs))
+        if xs[j] != xs[i]
+    ]
+    b = statistics.median(slopes)
+    return statistics.median(y - b * x for x, y in zip(xs, ys)), b
+
+
+def piece_offsets(voice, t0: float, entries: list[dict], diff: float):
+    """Each stretch of DRIFT_PIECE_LINES lines sharpened on its own.
+
+    Returns (xs, ys): the stretch's middle on the subtitle clock, and the
+    offset that fits it best within DRIFT_WINDOW of `diff`.  `entries` are on
+    the subtitle's own clock (already rescaled), `voice` starts at film time
+    `t0`.
+    """
+    xs, ys = [], []
+    if voice is None:
+        return xs, ys
+    n = DRIFT_PIECE_LINES
+    for k in range(0, len(entries), n):
+        piece = entries[k : k + n]
+        if len(piece) < n // 2:
+            break
+        lo = max(t0, piece[0]["start"] - diff - 5.0)
+        hi = piece[-1]["end"] - diff + 5.0
+        i, j = int((lo - t0) / VOICE_RES), int((hi - t0) / VOICE_RES)
+        if j - i < 1000 or i >= len(voice):
+            continue
+        got = snap_to_voice(voice[i:j], t0 + i * VOICE_RES, piece, diff, DRIFT_WINDOW)
+        if got is not None:
+            xs.append(statistics.median(e["start"] for e in piece))
+            ys.append(got[0])
+    return xs, ys
+
+
+def fit_drift(voice, t0: float, entries: list[dict], diff: float, pieces=None):
+    """(a, b) when the film's offset drifts as `diff = a + b * t`; else None."""
+    xs, ys = pieces or piece_offsets(voice, t0, entries, diff)
+    if len(xs) < DRIFT_MIN_PIECES:
+        return None
+    a, b = _theil_sen(xs, ys)
+    on_line = statistics.median(abs(y - a - b * x) for x, y in zip(xs, ys))
+    flat = statistics.median(abs(y - statistics.median(ys)) for y in ys)
+    if (
+        abs(b) * (xs[-1] - xs[0]) < DRIFT_MIN
+        or on_line > DRIFT_FIT
+        or flat < 2 * on_line
+    ):
+        return None
+    return a, b
+
+
+# Some files wander instead: a stretch half a second early, the next one
+# right, the one after late, as if each reel had been timed by hand.  No line
+# fits that, but each stretch's own offset does, and a line between two
+# stretches takes an offset in between.  A stretch that sits far out from both
+# its neighbours, on the same side, is the detector's mistake and takes their
+# average.  The film only counts as uneven when at least WANDER_PIECES
+# stretches away from its ends sit WANDER_MIN or more off the film's offset:
+# the first and last stretches hold titles and credits, where the detector
+# misjudges most, and one odd stretch is more likely a misjudgement than a
+# reel timed differently.  Otherwise the file is left exactly as it was.
+WANDER_MIN = 0.3  # s: some stretch must sit at least this far from the offset
+WANDER_SPIKE = 0.8  # s: further than this from both neighbours is a misjudgement
+WANDER_PIECES = 2
+
+
+def follow_wander(xs, ys, diff: float):
+    """(xs, offsets) to interpolate between, or None if the file doesn't wander."""
+    if len(xs) < DRIFT_MIN_PIECES:
+        return None
+    ys = list(ys)
+    for k in range(1, len(ys) - 1):
+        a, b = ys[k] - ys[k - 1], ys[k] - ys[k + 1]
+        if min(abs(a), abs(b)) > WANDER_SPIKE and a * b > 0:
+            ys[k] = (ys[k - 1] + ys[k + 1]) / 2
+    if sum(abs(y - diff) >= WANDER_MIN for y in ys[1:-1]) < WANDER_PIECES:
+        return None
+    return xs, ys
+
+
+def follow_film(voice, t0: float, entries: list[dict], diff: float, scale: float):
+    """Correct a slow drift or a wandering file, if the voice track shows one.
+
+    Returns (diff, scale, warp, note): `warp` is None or (xs, offsets) to
+    interpolate a line's offset from, on the rescaled subtitle clock.
+    """
+    pieces = piece_offsets(voice, t0, entries, diff)
+    drift = fit_drift(voice, t0, entries, diff, pieces)
+    if drift is not None:
+        span = entries[-1]["start"] - entries[0]["start"]
+        note = (
+            f"slow drift: these subtitles gain {abs(drift[1]) * span:.2f} s over "
+            "the film; stretched to fit"
+        )
+        return (*apply_drift(drift, diff, scale), None, note)
+    warp = follow_wander(*pieces, diff)
+    if warp is not None:
+        far = max(abs(y - diff) for y in warp[1])
+        note = (
+            f"uneven timing: some stretches sit up to {far:.2f} s off the rest; "
+            "each stretch of the film gets its own offset"
+        )
+        return diff, scale, warp, note
+    return diff, scale, None, None
+
+
+DRIFT_LABEL = "a slow drift"
+
+
+def apply_drift(drift, diff: float, scale: float):
+    """The (diff, scale) that fold a fitted drift into `t * scale - diff`."""
+    a, b = drift
+    return a, scale * (1.0 - b)
+
+
+def apply_warp(entries: list[dict], warp, scale: float) -> list[dict]:
+    """Each line moved by the offset interpolated at its own time."""
+    import numpy as np
+
+    xs, ys = warp
+    out = []
+    for e in entries:
+        d = float(np.interp(e["start"] * scale, xs, ys))
+        out.append(
+            {
+                "start": e["start"] * scale - d,
+                "end": e["end"] * scale - d,
+                "text": e["text"],
+            }
+        )
+    return out
+
+
 def sharpen_parts(voice, t0: float, entries, parts):
     """Snap each part's offset onto the voice track on its own."""
     out = []
@@ -2331,13 +2500,16 @@ def join_discs(entries: list[dict]) -> tuple[list[dict], list[int]]:
     return out, joins
 
 
-def write_output(args, entries: list[dict], diff, scale: float = 1.0) -> None:
+def write_output(
+    args, entries: list[dict], diff, scale: float = 1.0, warp=None
+) -> None:
     """Map every timestamp onto video time and write the file.
 
     A subtitle time `t` becomes `t * scale - diff`.  `scale` is 1.0 unless a
     frame-rate conversion was detected, in which case stretching has to happen
     before the shift or the two corrections fight each other.  `diff` may be a
-    list of parts from find_cuts instead of one number.
+    list of parts from find_cuts instead of one number, and `warp` an offset
+    for every stretch of a wandering file (see follow_film).
     """
     if not args.output:
         return
@@ -2347,7 +2519,10 @@ def write_output(args, entries: list[dict], diff, scale: float = 1.0) -> None:
         # The parts count spoken lines; a sound cue goes with the line before.
         parts = [(spoken[i] if i else 0, d) for i, d in parts]
         entries = args.all_entries
-    shifted = apply_parts(entries, parts, scale)
+    if warp is not None:
+        shifted = apply_warp(entries, warp, scale)
+    else:
+        shifted = apply_parts(entries, parts, scale)
     dropped = len(entries) - len(shifted)
     write_subtitle(args.output, shifted)
     if dropped:
@@ -2367,7 +2542,7 @@ def _passes(args, found) -> bool:
     """Would report_timing write this result?"""
     if found is None:
         return False
-    _, score, peak_ratio, _, _, parts, conflict = found
+    _, score, peak_ratio, _, _, parts, conflict, _ = found
     threshold = args.threshold if args.threshold is not None else TIMING_THRESHOLD
     if len(parts) == 1 and (score < threshold or peak_ratio < args.min_peak_ratio):
         return False
@@ -2407,7 +2582,7 @@ def report_timing(args, entries: list[dict], found) -> None:
         print(f"\nCouldn't find an alignment. {TIMING_HINT}", file=sys.stderr)
         sys.exit(1)
 
-    diff, score, peak_ratio, scale, scale_label, parts, conflict = found
+    diff, score, peak_ratio, scale, scale_label, parts, conflict, warp = found
     threshold = args.threshold if args.threshold is not None else TIMING_THRESHOLD
 
     if score < threshold and len(parts) == 1:
@@ -2441,13 +2616,13 @@ def report_timing(args, entries: list[dict], found) -> None:
     announce_offset(parts[0][1])
     if len(parts) > 1:
         announce_cuts(parts)
-    if scale != 1.0:
+    if scale != 1.0 and DRIFT_LABEL not in scale_label:
         print(
             "  Note: these subtitles also run at the wrong speed. The output is "
             "rescaled as well as shifted; the original could not have been "
             "fixed by any single offset."
         )
-    write_output(args, entries, parts, scale)
+    write_output(args, entries, parts, scale, warp)
 
 
 def refuse_conflict(diff: float, conflict) -> None:
@@ -3134,10 +3309,17 @@ def main():
                     describe_cuts(scaled, parts)
         refuse_conflict(diff, conflict)
 
+        warp = None
+        if len(parts) == 1 and track is not None and not args.no_refine:
+            diff, scale, warp, note = follow_film(track, 0.0, scaled, diff, scale)
+            if note is not None:
+                print(f"  {note}")
+                parts = [(0, diff)]
+
         announce_offset(parts[0][1])
         if len(parts) > 1:
             announce_cuts(parts)
-        write_output(args, entries, parts, scale)
+        write_output(args, entries, parts, scale, warp)
 
     finally:
         if voice is not None:
