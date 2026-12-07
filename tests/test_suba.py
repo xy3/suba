@@ -242,6 +242,38 @@ def test_without_whisper_auto_falls_back_to_timing():
     assert main.early_strategy("text", "en", "en", have_whisper=False) is None
 
 
+def test_timing_skips_whisper_only_when_it_stands_well_clear():
+    import argparse
+
+    args = argparse.Namespace(threshold=None, min_peak_ratio=1.4)
+
+    def found(score, ratio, parts=((0, -7.3),), conflict=None):
+        return (-7.3, score, ratio, 1.0, "native", list(parts), conflict, None)
+
+    assert main.timing_is_sure(args, found(0.50, 2.0))
+    # Passes the usual bar, but close enough to it that the words decide.
+    assert not main.timing_is_sure(args, found(0.27, 2.0))
+    assert not main.timing_is_sure(args, found(0.50, 1.5))
+    # Refusals are never sure, a split film whose parts each held up is.
+    assert not main.timing_is_sure(args, None)
+    assert not main.timing_is_sure(args, found(0.50, 2.0, conflict=12.0))
+    assert main.timing_is_sure(args, found(0.20, 1.1, parts=((0, -7.3), (400, 52.7))))
+
+
+def test_language_names_resolve_without_importing_whisper():
+    import subprocess
+    import sys
+
+    code = (
+        "import sys, main; "
+        "assert main.normalize_lang('Italian') in ('it', None); "
+        "assert main.normalize_lang('en') == 'en'; "
+        "assert 'torch' not in sys.modules and 'whisper' not in sys.modules"
+    )
+    root = str(Path(main.__file__).resolve().parent)
+    subprocess.run([sys.executable, "-c", code], check=True, cwd=root)
+
+
 def _recut_track(jump, seed=5):
     """Lines on a video timeline, a speech mask of them, and the subtitle file
     for a release with `jump` s more footage halfway: +5 s, then +5+jump s."""

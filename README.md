@@ -16,7 +16,7 @@ Usually that's because the subtitles were made for a different release of the fi
 - timed from a TV recording with the ad breaks in
 - slowly drifting, or right in some stretches and off in others
 
-It works in any language. When the subtitles are in the language being spoken, Whisper checks the words as well. When suba can't work a file out, it leaves it alone and tells you why.
+It works in any language, from when people speak. When that leaves any doubt and the subtitles are in the language being spoken, Whisper checks the words as well. When suba can't work a file out, it leaves it alone and tells you why.
 
 **🌟 Star this repository if you find it helpful!**
 
@@ -309,7 +309,7 @@ tool ran with its default settings:
 | Off by one offset (18): fixed | **18** | 17 | 17 | 17 |
 | Drifting or uneven (8): lines landing right | **94%** | 68% | 76% | 91% |
 | Already in sync (23): left alone | **23** | 22 | 8 | 22 |
-| Median time, Charade (2 h) | 36 s | 64 s | 59 s | **8 s** |
+| Median time, Charade (2 h) | 16 s | 64 s | 59 s | **8 s** |
 
 A file counts as fixed when its lines land within half a second as well as its
 own timing allows. The drifting and uneven files are where the tools differ:
@@ -319,8 +319,10 @@ suba's 81%), and both refused one whose timing is too uneven to fix. Every
 file, with its release name and each tool's score, is in
 [bench/real.md](bench/real.md).
 
-lapse is about four times faster on these files. Most of suba's time goes to
-Whisper, when the subtitles are in the film's own language.
+lapse is about twice as fast on these files. suba reads the speech timing of
+the whole film first, and only turns to Whisper when that leaves
+any doubt: on 47 of the 49 files it didn't, which took the median from 36 s
+down to 16 s.
 
 ### Broken on purpose
 
@@ -345,7 +347,7 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-dark.svg">
-  <img alt="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 8 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 22 s, ffsubsync 64 s, alass 73 s, lapse 17 s" src="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-light.svg">
+  <img alt="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 8 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 19 s, ffsubsync 64 s, alass 73 s, lapse 17 s" src="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-light.svg">
 </picture>
 
 <details>
@@ -362,7 +364,7 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 | Another film's subtitles (5) | refused 5 | wrong file ×5 | wrong file ×3, couldn't read 2 | refused 5 |
 | Half a subtitle file, "CD1" (1) | refused, file incomplete | synced half, no warning | wrong file | refused, not sure |
 | Median time, 12-minute short | 8 s | 7 s | 7 s | 4 s |
-| Median time, 2-hour feature | 22 s | 64 s | 73 s | 17 s |
+| Median time, 2-hour feature | 19 s | 64 s | 73 s | 17 s |
 
 </details>
 
@@ -370,7 +372,7 @@ Every case, line by line, is in [bench/others.md](bench/others.md). Reading it
 honestly:
 
 - **lapse is the closest.** It matched suba on every ordinary, long and loud
-  case and refused every wrong subtitle. It is faster: 17 s against suba's 22 s
+  case and refused every wrong subtitle. It is faster: 17 s against suba's 19 s
   on a feature film, and twice as fast on the short one. Charade's own Spanish track is unevenly timed, about 0.7 s early for the
   first hour, right for the next half hour, and 0.45 s early after that
   (aligning each part on its own confirms it; the English and French tracks,
@@ -468,7 +470,8 @@ which is too heavy for that image.
 
 ## How it works
 
-- Finds the densest 60 seconds of subtitles (more lines = more talking, probably)
+- Reads when people speak across the whole film and lines the subtitles up against it; when one offset stands well clear of every other, that settles it and Whisper isn't needed
+- If that leaves any doubt, finds the densest 60 seconds of subtitles (more lines = more talking, probably)
 - Extracts that audio with ffmpeg
 - Transcribes it with Whisper
 - Matches every distinctive subtitle line against what Whisper heard, and only trusts an offset that at least three lines agree on — under a plain shift or a PAL/NTSC speed conversion

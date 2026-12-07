@@ -2,8 +2,12 @@
 """suba — Detect subtitle sync offset using Whisper transcription."""
 
 import argparse
+import contextlib
 import difflib
+import functools
 import hashlib
+import importlib.util
+import io
 import os
 import re
 import statistics
@@ -16,10 +20,17 @@ import unicodedata
 import wave
 from pathlib import Path
 
-try:
+# Importing Whisper loads torch, which takes a second or two, and most runs
+# never transcribe: it is only imported once it is needed.  Timing alignment
+# works without it; load_whisper() explains.
+HAVE_WHISPER = importlib.util.find_spec("whisper") is not None
+
+
+def _whisper():
     import whisper
-except ImportError:  # timing alignment works without it; load_whisper() explains
-    whisper = None
+
+    return whisper
+
 
 try:
     import webrtcvad  # the voice detector ffsubsync uses; sharpens the final offset
@@ -29,13 +40,13 @@ except ImportError:
 
 def load_whisper(model_name: str):
     """Load a Whisper model, or exit with install instructions."""
-    if whisper is None:
+    if not HAVE_WHISPER:
         sys.exit(
             "This alignment needs openai-whisper, which is not installed.\n"
             "Install it:  pip install openai-whisper\n"
             "(Or drop --align, or use --align timing: it never transcribes.)"
         )
-    return whisper.load_model(model_name)
+    return _whisper().load_model(model_name)
 
 
 def ts_to_seconds(ts: str) -> float:
@@ -544,6 +555,27 @@ _FALLBACK_LANGS = {
 _NON_LANG_TAGS = {"hi", "sdh", "cc", "forced", "full", "srt", "vtt", "sub"}
 
 
+@functools.cache
+def _whisper_languages():
+    """Whisper's language tables, read without importing Whisper and torch.
+
+    The tokenizer module stands on its own; the package around it does not.
+    """
+    try:
+        spec = importlib.util.find_spec("whisper")
+        path = Path(next(iter(spec.submodule_search_locations))) / "tokenizer.py"
+        found = importlib.util.spec_from_file_location("_suba_whisper_langs", path)
+        module = importlib.util.module_from_spec(found)
+        found.loader.exec_module(module)
+        return module.LANGUAGES, module.TO_LANGUAGE_CODE
+    except Exception:  # no Whisper, or one laid out differently
+        try:
+            from whisper.tokenizer import LANGUAGES, TO_LANGUAGE_CODE
+        except ImportError:
+            return None
+        return LANGUAGES, TO_LANGUAGE_CODE
+
+
 def normalize_lang(name: str | None) -> str | None:
     """Normalize a language name or code ('Italian', 'ita', 'IT') to 'it'.
 
@@ -552,10 +584,10 @@ def normalize_lang(name: str | None) -> str | None:
     if not name:
         return None
     key = name.strip().lower()
-    try:
-        from whisper.tokenizer import LANGUAGES, TO_LANGUAGE_CODE
-    except ImportError:
+    tables = _whisper_languages()
+    if tables is None:
         return _FALLBACK_LANGS.get(key)
+    LANGUAGES, TO_LANGUAGE_CODE = tables
 
     if key in LANGUAGES:  # already a code like 'it'
         return key
@@ -671,6 +703,7 @@ def detect_subtitle_language(entries: list[dict]) -> str | None:
 def detect_audio_language(model, audio_path: str) -> str | None:
     """Ask Whisper which language the extracted audio is in (first 30 s)."""
     try:
+        whisper = _whisper()
         audio = whisper.pad_or_trim(whisper.load_audio(audio_path))
         mel = whisper.log_mel_spectrogram(audio, getattr(model.dims, "n_mels", 80)).to(
             model.device
@@ -2433,6 +2466,25 @@ TIMING_HINT = (
     "of a two-disc rip."
 )
 
+# Whisper spends half a minute on its sample; the speech timing of the whole
+# film takes a quarter of that, and it is read anyway.  On the 45 English cases
+# of the benchmark (two films, real downloads and broken-on-purpose tracks)
+# timing alone wrote what the words did, line for line: correct offsets scored
+# 0.33-0.51 at 2.0-2.7x the runner-up, other films' subtitles 0.21 at most.
+# Above these the words are skipped; anything closer still goes to them.
+SURE_SCORE = 0.30
+SURE_RATIO = 1.8
+
+
+def timing_is_sure(args, found) -> bool:
+    """Is this timing result clear enough to write without asking Whisper?"""
+    if not _passes(args, found):
+        return False
+    _, score, peak_ratio, _, _, parts, _, _ = found
+    if len(parts) > 1:  # every part already had to stand clear on its own
+        return True
+    return score >= SURE_SCORE and peak_ratio >= SURE_RATIO
+
 
 def announce_offset(diff: float) -> None:
     """Print the headline offset the same way for every strategy."""
@@ -2946,8 +2998,8 @@ def main():
 
     # 3. Timing alignment reads the whole film off the waveform, so it needs
     # neither a sample window nor Whisper.  Settle it here and skip both.
-    early = early_strategy(args.align, audio_lang, sub_lang, whisper is not None)
-    if early == "timing" and whisper is None and args.align == "auto":
+    early = early_strategy(args.align, audio_lang, sub_lang, HAVE_WHISPER)
+    if early == "timing" and not HAVE_WHISPER and args.align == "auto":
         print(
             "openai-whisper is not installed, so aligning on speech timing.\n"
             "  (pip install openai-whisper adds a second check on the words.)"
@@ -2971,6 +3023,55 @@ def main():
         report_timing(args, entries, found)
         return
 
+    # 4. Words are the slow part.  Read the speech timing of the whole film
+    # first: when it settles the offset beyond doubt, write that and skip
+    # Whisper.  Otherwise the words decide, and the film is already heard for
+    # the checks that follow.
+    reader = (
+        FilmReader(args.video)
+        if args.align == "auto" or not (args.no_refine or webrtcvad is None)
+        else None
+    )
+    first, first_log = None, ""
+    if args.align == "auto":
+        print("Checking speech timing first …", flush=True)
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            first = timing_alignment(
+                args.video,
+                entries,
+                args.max_shift,
+                try_scales=not args.no_rescale,
+                refine=not args.no_refine,
+                cuts=not args.no_cuts,
+                min_ratio=args.min_peak_ratio,
+                film=reader.film(),
+            )
+        first_log = log.getvalue()
+        if timing_is_sure(args, first):
+            reader.stop()
+            print(first_log, end="")
+            print("  (the timing alone is clear, so no transcription is needed)")
+            report_timing(args, entries, first)
+            return
+        print("  not clear enough on its own: checking the words with Whisper")
+
+    def whole_film():
+        """Speech timing across the whole film: the first pass, if it ran."""
+        if args.align == "auto":
+            print(first_log, end="")
+            return first
+        return timing_alignment(
+            args.video,
+            entries,
+            args.max_shift,
+            try_scales=not args.no_rescale,
+            refine=not args.no_refine,
+            cuts=not args.no_cuts,
+            min_ratio=args.min_peak_ratio,
+            film=reader.film() if reader is not None else None,
+        )
+
     # Asking for more audio than the file holds leaves
     # a tail of phantom silence that drags the timing correlation flat, so clamp
     # the request to what actually exists before picking where to listen.
@@ -2992,8 +3093,9 @@ def main():
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         audio_path = tmp.name
 
-    # The final sharpening reads the whole film; decode it while Whisper works.
-    voice = None if args.no_refine or webrtcvad is None else FilmReader(args.video)
+    # The final sharpening reads the whole film, heard above or while Whisper
+    # works.
+    voice = None if args.no_refine or webrtcvad is None else reader
 
     # A film suba has seen before: the language Whisper heard in this stretch
     # and what it transcribed are kept, so another subtitle skips Whisper.
@@ -3070,16 +3172,7 @@ def main():
             report_timing(
                 args,
                 entries,
-                timing_alignment(
-                    args.video,
-                    entries,
-                    args.max_shift,
-                    try_scales=not args.no_rescale,
-                    refine=not args.no_refine,
-                    cuts=not args.no_cuts,
-                    min_ratio=args.min_peak_ratio,
-                    film=voice.film() if voice is not None else None,
-                ),
+                whole_film(),
             )
             return
 
@@ -3118,15 +3211,7 @@ def main():
                 )
                 strategy = revised
                 if strategy == "timing":
-                    found = timing_alignment(
-                        args.video,
-                        entries,
-                        args.max_shift,
-                        refine=not args.no_refine,
-                        cuts=not args.no_cuts,
-                        min_ratio=args.min_peak_ratio,
-                        film=voice.film() if voice is not None else None,
-                    )
+                    found = whole_film()
                     report_timing(args, entries, found)
                     return
                 if strategy == "translate":
@@ -3162,16 +3247,7 @@ def main():
             if args.align == "auto":
                 print(f"\n{why[0].upper()}{why[1:]}.")
                 print("Trying speech timing across the whole film instead …")
-                found = timing_alignment(
-                    args.video,
-                    entries,
-                    args.max_shift,
-                    try_scales=not args.no_rescale,
-                    refine=not args.no_refine,
-                    cuts=not args.no_cuts,
-                    min_ratio=args.min_peak_ratio,
-                    film=voice.film() if voice is not None else None,
-                )
+                found = whole_film()
                 report_timing(args, entries, found)
                 return
             print(
@@ -3255,16 +3331,7 @@ def main():
                 f"\nOnly {n_agree} lines agree and the voice track can't sharpen "
                 "them.\nTrying speech timing across the whole film instead …"
             )
-            found = timing_alignment(
-                args.video,
-                entries,
-                args.max_shift,
-                try_scales=not args.no_rescale,
-                refine=not args.no_refine,
-                cuts=not args.no_cuts,
-                min_ratio=args.min_peak_ratio,
-                film=voice.film() if voice is not None else None,
-            )
+            found = whole_film()
             report_timing(args, entries, found)
             return
 
@@ -3292,16 +3359,7 @@ def main():
                         "doesn't.\nTrying speech timing across the whole film "
                         "instead … (--no-cuts skips this check.)"
                     )
-                    found = timing_alignment(
-                        args.video,
-                        entries,
-                        args.max_shift,
-                        try_scales=not args.no_rescale,
-                        refine=not args.no_refine,
-                        cuts=not args.no_cuts,
-                        min_ratio=args.min_peak_ratio,
-                        film=voice.film() if voice is not None else None,
-                    )
+                    found = whole_film()
                     report_timing(args, entries, found)
                     return
                 if len(parts) > 1:
@@ -3322,8 +3380,8 @@ def main():
         write_output(args, entries, parts, scale, warp)
 
     finally:
-        if voice is not None:
-            voice.stop()
+        if reader is not None:
+            reader.stop()
         if os.path.exists(audio_path):
             os.unlink(audio_path)
 
