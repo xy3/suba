@@ -10,6 +10,8 @@ You downloaded subtitles. The first line pops up during the studio logo. By the 
 
 Suba listens to your video, works out when people are talking, and moves the subtitles to match, then writes out a corrected SRT so you can stop thinking about this. It works in any language, on tracks that drift because they were made for a PAL release, and on releases with a scene cut out. When the subtitles are in the language being spoken, Whisper checks the words as well. When suba isn't sure, it leaves your file alone.
 
+**🌟 Star this repository if you find it helpful!**
+
 ![suba fixing German subtitles that drift against an English film](https://raw.githubusercontent.com/xy3/suba/main/docs/demo.gif)
 
 ## Install
@@ -363,4 +365,3 @@ Much of suba's recent development — the cross-language alignment, the
 benchmark and the library mode — was done with the help of an AI coding
 agent, reviewed and released by the maintainer.
 
-**🌟 Star this repository if you find it helpful!**
