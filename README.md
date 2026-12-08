@@ -68,14 +68,16 @@ suba subs.srt movie.mkv -o fixed.srt
 ```
 
 ```bash
-suba <subtitles> <video> -o <output.srt|vtt>
+suba <subtitles> <video> -o <output.srt|vtt|ass>
 ```
 
 | Flag | What |
 |------|------|
-| `-o`, `--output` | Write corrected SRT/VTT |
+| `-o`, `--output` | Write corrected SRT/VTT/ASS |
 | `-m`, `--model` | Whisper model (`base`, `small`, `medium`, `large`) |
 | `-d`, `--duration` | Audio seconds to transcribe for text matching (default 60) |
+| `--track` | When the subtitles are inside a video: which subtitle track, by number or language (default: the first, or one in `--sub-lang`) |
+| `--reference-track` | Line up with a subtitle track inside the video instead of its audio (number, language or `auto`) |
 | `-t`, `--start` | Manual start time in seconds, for text matching |
 | `--threshold` | Minimum similarity to accept a match |
 | `-A`, `--audio-lang` | Language spoken in the video (`en`, `english`, `eng`) |
@@ -88,10 +90,51 @@ suba <subtitles> <video> -o <output.srt|vtt>
 | `--min-coverage` | Reject subtitles reaching less than this much of the runtime (default 0.7) |
 | `--no-cuts` | Use one offset for the whole file; don't look for scenes cut from this release |
 | `--ffmpeg-timeout` | Stop ffmpeg if it produces no audio for this many seconds, and carry on with what it read (default 120) |
-| `--jobs` | ffmpeg processes decoding the audio at once (default: your cores, up to 8; on a spinning hard disk 1 may be faster) |
+| `--jobs` | Processes decoding the audio at once (default: your cores, up to 8; on a spinning hard disk 1 may be faster) |
+| `--no-pyav` | Decode the audio with the ffmpeg command line even when PyAV is installed |
 | `--no-cache` | Neither use nor keep what suba heard in this film (it keeps about 200 KB per film, up to 512 MB, so running suba again on the same film takes seconds) |
 
 For a whole folder, see [A whole library](#a-whole-library).
+
+## Subtitles inside a video, and .ass
+
+suba reads subtitle tracks inside an `.mkv` or `.mp4`, and `.ass`/`.ssa` files.
+
+```bash
+suba movie.1080p.mkv movie.2160p.mkv -o fixed.srt         # the first subtitle track inside the 1080p file, synced to the 2160p one
+suba movie.1080p.mkv movie.2160p.mkv --track fre -o fixed.srt   # the French one
+suba subs.ass movie.mkv -o fixed.ass                      # styles, fonts and signs are kept
+```
+
+An `.ass` file comes back exactly as it was, only the times of its lines changed: styles, fonts, positioned signs and
+karaoke are left alone, and signs move with the speech around them. Written as `.srt` instead, only the speech is kept.
+
+## Lining up with another subtitle
+
+Got a subtitle that is right, in any language, and one that is not? Line the second up with the first. Nothing is
+decoded, so it takes about a second:
+
+```bash
+suba broken.fr.srt right.en.srt -o fixed.fr.srt
+suba broken.fr.srt movie.mkv --reference-track eng -o fixed.fr.srt   # the English track inside the video
+```
+
+It finds shifts, PAL speed, scenes cut, ad breaks and two discs in one file, the same way it does against the audio.
+
+Charade's official French, Portuguese and Spanish tracks, broken in known ways and lined up with the official English
+one (fixed = 95% of lines within 1 s of the official timing; [details](bench/reference.md)):
+
+| Broken in this way (3 files each) | suba | ffsubsync | alass |
+|---|:---:|:---:|:---:|
+| One offset: +37.3 s | **3** | **3** | **3** |
+| One offset: 12.5 s early | **3** | **3** | **3** |
+| PAL speed (25 / 23.976 fps) and +5 s | **3** | **3** | **3** |
+| A scene cut: +7.3 s, then +90 s from 30:00 | **3** | 0 | **3** |
+| Recut: +7.3 s, then +37.3 s from 60:00 | **3** | 0 | **3** |
+| Four TV ad breaks, +7.3 s | **3** | 0 | 2 |
+| Two discs' subtitles in one file | **3** | 0 | 0 |
+
+Median run time: suba 0.7 s, ffsubsync 3.5 s, alass 3.0 s.
 
 ## Different languages
 
@@ -309,7 +352,7 @@ tool ran with its default settings:
 | Off by one offset (18): fixed | **18** | 17 | 17 | 17 |
 | Drifting or uneven (8): lines landing right | **94%** | 68% | 76% | 91% |
 | Already in sync (23): left alone | **23** | 22 | 8 | 22 |
-| Median time, Charade (2 h) | 16 s | 64 s | 59 s | **8 s** |
+| Median time, Charade (2 h) | 11 s | 64 s | 59 s | **8 s** |
 
 A file counts as fixed when its lines land within half a second as well as its
 own timing allows. The drifting and uneven files are where the tools differ:
@@ -319,10 +362,7 @@ suba's 81%), and both refused one whose timing is too uneven to fix. Every
 file, with its release name and each tool's score, is in
 [bench/real.md](bench/real.md).
 
-lapse is about twice as fast on these files. suba reads the speech timing of
-the whole film first, and only turns to Whisper when that leaves
-any doubt: on 47 of the 49 files it didn't, which took the median from 36 s
-down to 16 s.
+lapse is still faster (8 s against 11 s on Charade). suba reads the speech timing of the whole film first, and only turns to Whisper when that leaves any doubt: on 47 of the 49 files it didn't, which took the median from 36 s down to 16 s, and decoding the audio in-process took it to 11 s.
 
 ### Broken on purpose
 
@@ -347,7 +387,7 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-dark.svg">
-  <img alt="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 8 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 19 s, ffsubsync 64 s, alass 73 s, lapse 17 s" src="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-light.svg">
+  <img alt="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 8 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 18 s, ffsubsync 64 s, alass 73 s, lapse 17 s" src="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-light.svg">
 </picture>
 
 <details>
@@ -364,15 +404,18 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 | Another film's subtitles (5) | refused 5 | wrong file ×5 | wrong file ×3, couldn't read 2 | refused 5 |
 | Half a subtitle file, "CD1" (1) | refused, file incomplete | synced half, no warning | wrong file | refused, not sure |
 | Median time, 12-minute short | 8 s | 7 s | 7 s | 4 s |
-| Median time, 2-hour feature | 19 s | 64 s | 73 s | 17 s |
+| Median time, 2-hour feature | 18 s | 64 s | 73 s | 17 s |
 
 </details>
+
+The times here are higher than the 11 s above because these are the hard cases (cuts,
+ad breaks, drift), which take longer to check than a plain shift.
 
 Every case, line by line, is in [bench/others.md](bench/others.md). Reading it
 honestly:
 
 - **lapse is the closest.** It matched suba on every ordinary, long and loud
-  case and refused every wrong subtitle. It is faster: 17 s against suba's 19 s
+  case and refused every wrong subtitle. It is faster: 17 s against suba's 18 s
   on a feature film, and twice as fast on the short one. Charade's own Spanish track is unevenly timed, about 0.7 s early for the
   first hour, right for the next half hour, and 0.45 s early after that
   (aligning each part on its own confirms it; the English and French tracks,
@@ -423,7 +466,7 @@ Finds every subtitle file sitting next to its video (`Film (2016).en.srt` beside
 place, and keeps the original as `Film (2016).en.srt.unsynced`. Files that
 already have a backup are skipped, so running it again — from cron, say — only
 touches what's new. A file suba isn't sure about is left exactly as it was.
-`--dry-run` lists the pairs; any other flag is passed through to suba.
+`--dry-run` lists the pairs; `--lang fr,de` syncs only subtitles in those languages (read from the file name), `--exclude-lang en` leaves some alone. Any other flag is passed through to suba.
 
 ## Docker
 
@@ -478,6 +521,7 @@ which is too heavy for that image.
 - Checks the whole film's voice track for points where the offset jumps (a recut, or ad breaks), sharpens each offset against it, and follows a slow drift or uneven timing stretch by stretch
 - Shifts (and if needed rescales) every timestamp and writes a fixed SRT
 - Leaves lines that are only a sound, like `[door slams]`, out of the matching, and moves them with the rest
+- Given a subtitle instead of a video to line up with, compares when each one is talking and skips all of the above
 - Keeps what it heard in each film (about 200 KB), so running it again on that film takes seconds
 
 When the subtitles aren't in the language being spoken, the middle steps change
