@@ -8,6 +8,7 @@ import functools
 import hashlib
 import importlib.util
 import io
+import multiprocessing
 import os
 import re
 import statistics
@@ -318,6 +319,8 @@ def _cpus() -> int:
 # finish several times sooner (--jobs).
 DECODE_JOBS = min(8, _cpus())
 CHUNK_MIN = 300.0  # seconds of audio per ffmpeg, at least
+USE_PYAV = True  # --no-pyav turns it off
+_SPAWN = multiprocessing.get_context("spawn")  # fork is unsafe beside our threads
 OVERLAP = 2.0  # each chunk starts this much early, to find exactly where it is
 SLIP = 0.05  # how far from the asked-for time a seek may land, searched for
 
@@ -356,6 +359,72 @@ def _seek_error(tail, chunk, rate: int) -> int:
     return k - 2 * slip
 
 
+HAVE_AV = importlib.util.find_spec("av") is not None
+
+
+def _pyav_piece(video_path, rate, start_s, length_s, out_path) -> None:
+    """Decode one stretch of a video's audio to a mono 16-bit WAV with PyAV.
+
+    Runs in its own process.  PyAV decodes in-process, which on a feature film
+    costs a fraction of the system time the ffmpeg command line does (it is
+    the many small reads and context switches that add up there).  The seek
+    lands on the keyframe before `start_s`; the samples before it are dropped
+    by timestamp, so the result starts where it was asked to.
+    """
+    import av
+    import numpy as np
+
+    want = None if length_s is None else int(round(length_s * rate))
+    chunks, have, first, drop = [], 0, True, 0
+    with av.open(video_path) as box:
+        st = box.streams.audio[0]
+        # ffmpeg counts time from the container's start (a WebM whose audio
+        # begins 20 ms in still has its first sample at 0), so do the same.
+        zero = (box.start_time or 0) / 1e6
+        if start_s > 0:
+            box.seek(int((start_s + zero) / st.time_base), stream=st, backward=True)
+        else:
+            first = False  # from the very start nothing is dropped or padded
+        rs = av.AudioResampler(format="s16", layout="mono", rate=rate)
+
+        def take(frames, t0=start_s):
+            nonlocal have, first, drop
+            for fr in frames:
+                if fr is None:
+                    continue
+                a = fr.to_ndarray().reshape(-1).copy()  # the frame reuses its buffer
+                if first:
+                    first = False
+                    lead = int(round((start_s - t0) * rate))
+                    if lead > 0:
+                        drop = lead  # the seek landed early: skip to the start
+                    else:
+                        a = np.concatenate((np.zeros(-lead, np.int16), a))
+                if drop:
+                    cut = min(drop, len(a))
+                    a, drop = a[cut:], drop - cut
+                chunks.append(a)
+                have += len(a)
+
+        for pkt in box.demux(st):
+            for fr in pkt.decode():
+                if fr.pts is None:
+                    take(rs.resample(fr))
+                else:
+                    take(rs.resample(fr), float(fr.pts * st.time_base) - zero)
+            if want is not None and have >= want:
+                break
+        take(rs.resample(None))
+    data = np.concatenate(chunks) if chunks else np.zeros(0, np.int16)
+    if want is not None:
+        data = data[:want]
+    with wave.open(out_path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(data.tobytes())
+
+
 class Decode:
     """A video's audio, decoded to a mono 16-bit WAV by several ffmpegs at once.
 
@@ -379,7 +448,7 @@ class Decode:
             span = None if total is None else total - start_s
         jobs = DECODE_JOBS if jobs is None else jobs
         n = 1 if span is None else max(1, min(jobs, int(span // CHUNK_MIN)))
-        self._streams, self._paths = [], []
+        self._streams, self._paths, self._procs = [], [], []
         if n == 1:
             cmd = ffmpeg_pcm(video_path, rate, start_s, duration_s)
             self._streams.append(AudioStream(cmd, wav_path, rate))
@@ -397,13 +466,40 @@ class Decode:
                 length = (self._bounds[i + 1] - first + (0 if last else 2 * slip)) / r
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
                 self._paths.append(tmp.name)
+            if HAVE_AV and USE_PYAV:
+                self._procs.append(
+                    _SPAWN.Process(
+                        target=_pyav_piece,
+                        args=(video_path, rate, start_s + first / r, length, tmp.name),
+                        daemon=True,
+                    )
+                )
+                self._procs[-1].start()
+                continue
             cmd = ffmpeg_pcm(video_path, rate, start_s + first / r, length)
             self._streams.append(AudioStream(cmd, tmp.name, rate))
 
     def stop(self):
         for st in self._streams:
             st.stop()
+        for p in self._procs:
+            if p.is_alive():
+                p.terminate()
+            p.join()
         self._cleanup()
+
+    def _wait_procs(self) -> bool:
+        """Wait for the PyAV workers; False if any failed or went quiet."""
+        deadline = time.monotonic() + max(FFMPEG_STALL, 1.0) if FFMPEG_STALL else None
+        for p in self._procs:
+            left = None if deadline is None else max(0.0, deadline - time.monotonic())
+            p.join(left)
+        ok = all(not p.is_alive() and p.exitcode == 0 for p in self._procs)
+        for p in self._procs:
+            if p.is_alive():
+                p.terminate()
+                p.join()
+        return ok
 
     def _cleanup(self):
         for path in self._paths:
@@ -412,6 +508,23 @@ class Decode:
 
     def wait(self) -> bool:
         """Wait for all of it; True if there is audio to use."""
+        if self._procs:
+            if self._wait_procs():
+                try:
+                    return self._stitch()
+                finally:
+                    self._cleanup()
+            # PyAV couldn't read it (a codec it lacks, a file that won't seek):
+            # ffmpeg decodes it in one go, as it always did.
+            self._cleanup()
+            single = AudioStream(
+                ffmpeg_pcm(self.video_path, self.rate, self.start_s, self.duration_s),
+                self.wav_path,
+                self.rate,
+            )
+            ok = single.wait()
+            self.stalled = single.stalled
+            return ok
         oks = [st.wait() for st in self._streams]
         self.stalled = any(st.stalled for st in self._streams)
         if len(self._streams) == 1:
@@ -2798,7 +2911,7 @@ def batch(argv: list[str]) -> int:
 
 
 def main():
-    global FFMPEG_STALL, DECODE_JOBS, USE_CACHE
+    global FFMPEG_STALL, DECODE_JOBS, USE_CACHE, USE_PYAV
     if len(sys.argv) > 1 and sys.argv[1] == "batch":
         sys.exit(batch(sys.argv[2:]))
     ap = argparse.ArgumentParser(
@@ -2907,6 +3020,12 @@ def main():
         f"disk 1 may be faster [default: {DECODE_JOBS}, your cores up to 8]",
     )
     ap.add_argument(
+        "--no-pyav",
+        action="store_true",
+        help="decode the audio with the ffmpeg command line even when PyAV "
+        "(pip install av) is installed",
+    )
+    ap.add_argument(
         "--no-cache",
         action="store_true",
         help="Neither use nor keep what suba heard in this film (kept in "
@@ -2919,6 +3038,7 @@ def main():
     FFMPEG_STALL = args.ffmpeg_timeout
     DECODE_JOBS = max(1, args.jobs)
     USE_CACHE = not args.no_cache
+    USE_PYAV = not args.no_pyav
 
     # 1. Parse subtitles
     entries = parse_subtitle(args.subtitle)

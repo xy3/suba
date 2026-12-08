@@ -5,9 +5,9 @@
 | | suba | ffsubsync | alass | lapse |
 |---|---|---|---|---|
 | Off by one offset (18) | 18 fixed, 98.8% of lines | 17 fixed, 97.9% of lines | 17 fixed, 97.3% of lines | 17 fixed, 97.6% of lines |
-| Drifts or uneven: no single offset fits (8) | 1 fixed, 94.3% of lines | 0 fixed, 68.4% of lines | 0 fixed, 75.5% of lines | 0 fixed, 90.7% of lines |
+| Drifts or uneven: no single offset fits (8) | 1 fixed, 94.6% of lines | 0 fixed, 68.4% of lines | 0 fixed, 75.5% of lines | 0 fixed, 90.7% of lines |
 | Already in sync (23) | 23 kept, 99.6% of lines | 22 kept, 99.4% of lines | 8 kept, 34.9% of lines | 22 kept, 99.4% of lines |
-| Median time, Charade | 16 s | 64 s | 59 s | 8 s |
+| Median time, Charade | 11 s | 64 s | 59 s | 8 s |
 
 A file counts as fixed when a tool lands its checked lines within 0.5 s as well as the file's own timing allows, less two points; a file already in sync counts as kept when it stays that way.  The share of lines is the mean over the group's files, for the files each tool wrote.
 
@@ -40,10 +40,10 @@ A file counts as fixed when a tool lands its checked lines within 0.5 s as well 
 |---|---|---|---|---|---|---|---|
 | [fr-6688352.srt](https://www.opensubtitles.com/en/subtitles/5654386) | Charade_1963_1080p_FR_EN_X264_AAC | 960 of 1383 | 100.0% | 100.0% | 59.8% | 76.7% | 95.1% |
 | [pt-BR-718189.srt](https://www.opensubtitles.com/en/subtitles/650160) | Charade.1963.Criterion.Collection.1080p.BluRay.x | 1330 of 1487 | 99.3% | 95.6% | 76.2% | 82.0% | 89.0% |
-| [pt-BR-717715.srt](https://www.opensubtitles.com/en/subtitles/649774) | Charade (1963)[DVDRip][big_dad_e] | 1373 of 1488 | 99.3% | 95.7% | 77.6% | 91.4% | 93.9% |
-| [pt-BR-715871.srt](https://www.opensubtitles.com/en/subtitles/648038) | Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub | 1373 of 1487 | 99.4% | 95.6% | 80.2% | 91.8% | 89.1% |
-| [pt-BR-715629.srt](https://www.opensubtitles.com/en/subtitles/647827) | Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub | 1373 of 1488 | 99.4% | 95.9% | 80.2% | 91.8% | 89.1% |
-| [pt-BR-714990.srt](https://www.opensubtitles.com/en/subtitles/647244) | Charade (1963) 700,31MB | 1373 of 1488 | 99.3% | 96.1% | 88.1% | 90.0% | 85.9% |
+| [pt-BR-717715.srt](https://www.opensubtitles.com/en/subtitles/649774) | Charade (1963)[DVDRip][big_dad_e] | 1373 of 1488 | 99.3% | 96.6% | 77.6% | 91.4% | 93.9% |
+| [pt-BR-715871.srt](https://www.opensubtitles.com/en/subtitles/648038) | Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub | 1373 of 1487 | 99.4% | 96.1% | 80.2% | 91.8% | 89.1% |
+| [pt-BR-715629.srt](https://www.opensubtitles.com/en/subtitles/647827) | Charade.1963.560x304.24fps.771kbs.96mp3.MultiSub | 1373 of 1488 | 99.4% | 96.1% | 80.2% | 91.8% | 89.1% |
+| [pt-BR-714990.srt](https://www.opensubtitles.com/en/subtitles/647244) | Charade (1963) 700,31MB | 1373 of 1488 | 99.3% | 96.4% | 88.1% | 90.0% | 85.9% |
 | [pt-PT-714816.srt](https://www.opensubtitles.com/en/subtitles/647085) | Charade (1963) | 1378 of 1490 | 99.4% | refused | 42.1% | 0.7% | refused |
 | [pt-PT-714802.srt](https://www.opensubtitles.com/en/subtitles/647075) | Charade (1963) | 1365 of 1489 | 99.4% | 81.2% | 42.9% | 79.3% | 92.6% |
 

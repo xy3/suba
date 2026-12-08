@@ -1,5 +1,6 @@
 import argparse
 import random
+import shutil
 import sys
 from pathlib import Path
 
@@ -712,3 +713,59 @@ def test_apply_warp_moves_each_line_by_its_own_offset():
     out = main.apply_warp(entries, ([0.0, 100.0], [1.0, 3.0]), 1.0)
     assert [o["start"] for o in out] == [-1.0, 48.0, 97.0]
     assert all(o["end"] - o["start"] == 1.0 for o in out)
+
+
+@pytest.mark.skipif(
+    not main.HAVE_AV or shutil.which("ffmpeg") is None, reason="needs PyAV and ffmpeg"
+)
+@pytest.mark.parametrize("kind", ["vorbis in mkv, video later", "aac in mka"])
+def test_pyav_decoding_lines_up_with_ffmpeg(tmp_path, kind):
+    """The PyAV path puts every sample where ffmpeg does, from the start of the
+    film and after a seek, even when the seek lands seconds early (AAC in an
+    audio-only Matroska file) or the audio starts a little after zero."""
+    import subprocess
+    import wave
+
+    tone = (
+        "aevalsrc='sin(2*PI*(300+40*sin(2*PI*0.3*t))*t)*sin(2*PI*1.7*t)':d=40:s=16000"
+    )
+    video = tmp_path / ("v.mkv" if kind.startswith("vorbis") else "a.mka")
+    if video.suffix == ".mkv":
+        extra = [
+            "-itsoffset",
+            "0.021",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=64x64:d=40",
+        ]
+        out = ["-map", "0:a", "-map", "1:v", "-c:a", "libvorbis"]
+    else:
+        extra, out = [], ["-c:a", "aac"]
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", tone, *extra, *out, str(video)],
+        check=True,
+    )
+
+    def pcm(start, length):
+        cmd = main.ffmpeg_pcm(str(video), 16000, start, length)
+        return np.frombuffer(
+            subprocess.run(cmd, capture_output=True, check=True).stdout, np.int16
+        ).astype(float)
+
+    lags = []
+    for start in (0.0, 17.3):
+        out_wav = tmp_path / f"p{start}.wav"
+        main._pyav_piece(str(video), 16000, start, 10.0, str(out_wav))
+        with wave.open(str(out_wav)) as w:
+            got = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float)
+        want = pcm(start, 10.0)
+        mid = want[16000 * 3 : 16000 * 7]
+        corr = np.correlate(got[: 16000 * 8], mid, "valid")
+        lag = int(np.argmax(corr)) - 16000 * 3
+        lags.append(lag)
+        assert abs(len(got) - len(want)) <= 16000 * 0.05
+    # ffmpeg counts AAC's priming frame as audio and PyAV drops it, so they may
+    # differ by one frame; but by the same amount wherever the read starts.
+    assert max(abs(x) for x in lags) <= 1100, lags
+    assert max(lags) - min(lags) <= 8, lags
