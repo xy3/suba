@@ -1,0 +1,716 @@
+[
+ {
+  "case": "One offset: +37.3 s",
+  "lang": "fr",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 0.645930290222168,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 3.3905041217803955,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 2.252983570098877,
+   "code": 0
+  }
+ },
+ {
+  "case": "One offset: +37.3 s",
+  "lang": "pt",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0,
+    "worst": 0.0,
+    "dropped": 0
+   },
+   "secs": 0.6799664497375488,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.010000000000047748,
+    "worst": 0.010000000000218279,
+    "dropped": 0
+   },
+   "secs": 3.593895435333252,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.016000000000076398,
+    "worst": 0.016000000000531145,
+    "dropped": 0
+   },
+   "secs": 3.110790967941284,
+   "code": 0
+  }
+ },
+ {
+  "case": "One offset: +37.3 s",
+  "lang": "es",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.34999999999990905,
+    "worst": 0.3500000000003638,
+    "dropped": 0
+   },
+   "secs": 0.6723575592041016,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.32999999999992724,
+    "worst": 0.330000000000382,
+    "dropped": 0
+   },
+   "secs": 3.4798779487609863,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.987797437461867,
+    "median": 0.37400000000070577,
+    "worst": Infinity,
+    "dropped": 20
+   },
+   "secs": 3.261977195739746,
+   "code": 0
+  }
+ },
+ {
+  "case": "One offset: 12.5 s early",
+  "lang": "fr",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 0.6634888648986816,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 3.362200975418091,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 2.2370901107788086,
+   "code": 0
+  }
+ },
+ {
+  "case": "One offset: 12.5 s early",
+  "lang": "pt",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0,
+    "worst": 0.0,
+    "dropped": 0
+   },
+   "secs": 0.6419403553009033,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.010000000000047748,
+    "worst": 0.010000000000218279,
+    "dropped": 0
+   },
+   "secs": 3.5084681510925293,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.019000000000005457,
+    "worst": 0.01900000000023283,
+    "dropped": 0
+   },
+   "secs": 3.004420042037964,
+   "code": 0
+  }
+ },
+ {
+  "case": "One offset: 12.5 s early",
+  "lang": "es",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.34999999999990905,
+    "worst": 0.3500000000003638,
+    "dropped": 0
+   },
+   "secs": 0.643864631652832,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.32999999999992724,
+    "worst": 0.330000000000382,
+    "dropped": 0
+   },
+   "secs": 3.618931770324707,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.987797437461867,
+    "median": 0.37400000000070577,
+    "worst": Infinity,
+    "dropped": 20
+   },
+   "secs": 3.240093946456909,
+   "code": 0
+  }
+ },
+ {
+  "case": "PAL speed (25 / 23.976 fps) and +5 s",
+  "lang": "fr",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40499999999974534,
+    "worst": 0.40500000000065484,
+    "dropped": 0
+   },
+   "secs": 0.6657619476318359,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.4050000000002001,
+    "worst": 0.40600000000085856,
+    "dropped": 0
+   },
+   "secs": 3.2854747772216797,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.39900000000034197,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 2.232229709625244,
+   "code": 0
+  }
+ },
+ {
+  "case": "PAL speed (25 / 23.976 fps) and +5 s",
+  "lang": "pt",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.005000000000109139,
+    "worst": 0.005000000000109139,
+    "dropped": 0
+   },
+   "secs": 0.6201035976409912,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.015000000000327418,
+    "worst": 0.016000000000531145,
+    "dropped": 0
+   },
+   "secs": 3.606395959854126,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.01999999999998181,
+    "worst": 0.020000000000436557,
+    "dropped": 0
+   },
+   "secs": 3.0579559803009033,
+   "code": 0
+  }
+ },
+ {
+  "case": "PAL speed (25 / 23.976 fps) and +5 s",
+  "lang": "es",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.34500000000025466,
+    "worst": 0.3460000000004584,
+    "dropped": 0
+   },
+   "secs": 0.6659896373748779,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 1.0,
+    "median": 0.3249999999998181,
+    "worst": 0.3250000000007276,
+    "dropped": 0
+   },
+   "secs": 3.3826100826263428,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.987797437461867,
+    "median": 0.4010000000007494,
+    "worst": Infinity,
+    "dropped": 20
+   },
+   "secs": 3.2741754055023193,
+   "code": 0
+  }
+ },
+ {
+  "case": "A scene cut: +7.3 s, then +90 s from 30:00",
+  "lang": "fr",
+  "suba": {
+   "score": {
+    "within": 0.9955979457079971,
+    "median": 0.40000000000009095,
+    "worst": Infinity,
+    "dropped": 5
+   },
+   "secs": 0.7291789054870605,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.014673514306676448,
+    "median": 21.108000000000175,
+    "worst": 52.52099999999996,
+    "dropped": 0
+   },
+   "secs": 3.3178038597106934,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4010000000000673,
+    "dropped": 0
+   },
+   "secs": 2.218902826309204,
+   "code": 0
+  }
+ },
+ {
+  "case": "A scene cut: +7.3 s, then +90 s from 30:00",
+  "lang": "pt",
+  "suba": {
+   "score": {
+    "within": 0.99527665317139,
+    "median": 0.0,
+    "worst": Infinity,
+    "dropped": 6
+   },
+   "secs": 0.6690411567687988,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.02699055330634278,
+    "median": 22.43100000000004,
+    "worst": 50.298,
+    "dropped": 0
+   },
+   "secs": 3.3766887187957764,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.0340000000001055,
+    "worst": 0.08900000000016917,
+    "dropped": 0
+   },
+   "secs": 2.9924073219299316,
+   "code": 0
+  }
+ },
+ {
+  "case": "A scene cut: +7.3 s, then +90 s from 30:00",
+  "lang": "es",
+  "suba": {
+   "score": {
+    "within": 0.9957291031116534,
+    "median": 0.1999999999998181,
+    "worst": Infinity,
+    "dropped": 6
+   },
+   "secs": 0.7103962898254395,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.24893227577791335,
+    "median": 86.22900000000027,
+    "worst": 89.35100000000011,
+    "dropped": 0
+   },
+   "secs": 3.454113245010376,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.987797437461867,
+    "median": 0.3850000000002183,
+    "worst": Infinity,
+    "dropped": 20
+   },
+   "secs": 3.3116464614868164,
+   "code": 0
+  }
+ },
+ {
+  "case": "Recut: +7.3 s, then +37.3 s from 60:00",
+  "lang": "fr",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 0.6560962200164795,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.5055025678650037,
+    "median": 0.40000000000009095,
+    "worst": 29.600000000000364,
+    "dropped": 0
+   },
+   "secs": 3.4081263542175293,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40099999999983993,
+    "worst": 0.4010000000002947,
+    "dropped": 0
+   },
+   "secs": 2.2441790103912354,
+   "code": 0
+  }
+ },
+ {
+  "case": "Recut: +7.3 s, then +37.3 s from 60:00",
+  "lang": "pt",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.1999999999998181,
+    "worst": 0.2000000000007276,
+    "dropped": 0
+   },
+   "secs": 0.6697921752929688,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.4993252361673414,
+    "median": 30.05999999999949,
+    "worst": 30.0600000000004,
+    "dropped": 0
+   },
+   "secs": 4.02317214012146,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.03600000000005821,
+    "worst": 0.08900000000039654,
+    "dropped": 0
+   },
+   "secs": 3.6129608154296875,
+   "code": 0
+  }
+ },
+ {
+  "case": "Recut: +7.3 s, then +37.3 s from 60:00",
+  "lang": "es",
+  "suba": {
+   "score": {
+    "within": 0.9798657718120806,
+    "median": 0.599999999999909,
+    "worst": Infinity,
+    "dropped": 10
+   },
+   "secs": 0.910592794418335,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.5155582672361196,
+    "median": 0.5900000000001455,
+    "worst": 30.590000000000146,
+    "dropped": 0
+   },
+   "secs": 3.8656976222991943,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.987797437461867,
+    "median": 0.40000000000009095,
+    "worst": Infinity,
+    "dropped": 20
+   },
+   "secs": 3.481508731842041,
+   "code": 0
+  }
+ },
+ {
+  "case": "Four TV ad breaks, +7.3 s",
+  "lang": "fr",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.4000000000005457,
+    "dropped": 0
+   },
+   "secs": 7.659586668014526,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.01173881144534116,
+    "median": 49.21100000000024,
+    "worst": 147.73199999999997,
+    "dropped": 0
+   },
+   "secs": 3.7565853595733643,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40099999999983993,
+    "worst": 0.4010000000007494,
+    "dropped": 0
+   },
+   "secs": 2.407186508178711,
+   "code": 0
+  }
+ },
+ {
+  "case": "Four TV ad breaks, +7.3 s",
+  "lang": "pt",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.15000000000009095,
+    "worst": 0.2000000000007276,
+    "dropped": 0
+   },
+   "secs": 7.2242021560668945,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.01282051282051282,
+    "median": 49.70450000000028,
+    "worst": 146.86099999999988,
+    "dropped": 0
+   },
+   "secs": 3.7848706245422363,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 1.0,
+    "median": 0.113999999999578,
+    "worst": 0.14000000000010004,
+    "dropped": 0
+   },
+   "secs": 3.208320379257202,
+   "code": 0
+  }
+ },
+ {
+  "case": "Four TV ad breaks, +7.3 s",
+  "lang": "es",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.40000000000009095,
+    "worst": 0.9500000000002728,
+    "dropped": 0
+   },
+   "secs": 3.713189125061035,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.012812690665039659,
+    "median": 38.33699999999999,
+    "worst": 136.10699999999997,
+    "dropped": 0
+   },
+   "secs": 3.712857723236084,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.8151311775472849,
+    "median": 0.3969999999999345,
+    "worst": Infinity,
+    "dropped": 20
+   },
+   "secs": 3.4642770290374756,
+   "code": 0
+  }
+ },
+ {
+  "case": "Two discs' subtitles in one file",
+  "lang": "fr",
+  "suba": {
+   "score": {
+    "within": 1.0,
+    "median": 0.39100000000053114,
+    "worst": 0.40000000000009095,
+    "dropped": 0
+   },
+   "secs": 0.7576401233673096,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.4607483492296405,
+    "median": 3300.3999999999996,
+    "worst": 3300.4000000000005,
+    "dropped": 0
+   },
+   "secs": 2.203157663345337,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.0491562729273661,
+    "median": 1869.4779999999996,
+    "worst": 3299.6760000000004,
+    "dropped": 0
+   },
+   "secs": 1.1578855514526367,
+   "code": 0
+  }
+ },
+ {
+  "case": "Two discs' subtitles in one file",
+  "lang": "pt",
+  "suba": {
+   "score": {
+    "within": 0.9979757085020243,
+    "median": 0.12299999999959255,
+    "worst": 104.65000000000009,
+    "dropped": 0
+   },
+   "secs": 0.7901289463043213,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.45614035087719296,
+    "median": 3299.8599999999997,
+    "worst": 3299.8600000000006,
+    "dropped": 0
+   },
+   "secs": 2.13865327835083,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.05398110661268556,
+    "median": 1775.4540000000002,
+    "worst": 3299.5670000000005,
+    "dropped": 0
+   },
+   "secs": 2.0306928157806396,
+   "code": 0
+  }
+ },
+ {
+  "case": "Two discs' subtitles in one file",
+  "lang": "es",
+  "suba": {
+   "score": {
+    "within": 0.9981696156192801,
+    "median": 0.1000000000003638,
+    "worst": 102.80000000000018,
+    "dropped": 0
+   },
+   "secs": 0.7839510440826416,
+   "code": 0
+  },
+  "ffsubsync": {
+   "score": {
+    "within": 0.4697986577181208,
+    "median": 3299.2799999999997,
+    "worst": 3299.2800000000007,
+    "dropped": 0
+   },
+   "secs": 2.2338497638702393,
+   "code": 0
+  },
+  "alass": {
+   "score": {
+    "within": 0.009151921903599756,
+    "median": 1781.1399999999999,
+    "worst": Infinity,
+    "dropped": 20
+   },
+   "secs": 1.8364570140838623,
+   "code": 0
+  }
+ }
+]

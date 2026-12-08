@@ -2,6 +2,7 @@
 """suba — Detect subtitle sync offset using Whisper transcription."""
 
 import argparse
+import atexit
 import contextlib
 import difflib
 import functools
@@ -11,6 +12,7 @@ import io
 import multiprocessing
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -91,13 +93,151 @@ def is_sound_cue(text: str) -> bool:
 
 def spoken_lines(entries: list[dict]) -> list[int]:
     """Indices of the cues someone says; all of them if few are left."""
-    keep = [i for i, e in enumerate(entries) if not is_sound_cue(e["text"])]
+    keep = [
+        i
+        for i, e in enumerate(entries)
+        if not e.get("mute") and not is_sound_cue(e["text"])
+    ]
     return (
         keep if len(keep) >= max(10, len(entries) // 2) else list(range(len(entries)))
     )
 
 
+ASS_EXTS = {".ass", ".ssa"}
+
+
+class AssSource:
+    """An .ass/.ssa file as read, so it can be written back re-timed with every
+    style, font and override intact."""
+
+    def __init__(self, lines, fmt):
+        self.lines = lines
+        self.fmt = fmt  # column names of the [Events] Format line, lowercased
+        self.start, self.end = fmt.index("start"), fmt.index("end")
+
+    def split(self, line_no):
+        body = self.lines[line_no].split(":", 1)[1].lstrip()
+        return body.split(",", len(self.fmt) - 1)
+
+
+def _ass_ts(text: str) -> float:
+    h, m, sec = text.strip().split(":")
+    return int(h) * 3600 + int(m) * 60 + float(sec)
+
+
+def _ass_text(raw: str) -> str:
+    raw = re.sub(r"\{[^}]*\}", "", raw)
+    return raw.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", " ").strip()
+
+
+def parse_ass(path: str) -> list[dict]:
+    """Read the Dialogue lines of an .ass/.ssa file.
+
+    Each entry keeps `_ass`, (the file, its line number), for write_ass.
+    """
+    with open(path, encoding="utf-8-sig", errors="replace") as f:
+        lines = f.read().splitlines()
+    fmt, src, entries, in_events = None, None, [], False
+    for n, line in enumerate(lines):
+        low = line.strip().lower()
+        if low.startswith("["):
+            in_events = low == "[events]"
+            continue
+        if not in_events:
+            continue
+        if low.startswith("format:") and fmt is None:
+            fmt = [c.strip().lower() for c in line.split(":", 1)[1].split(",")]
+            if "start" not in fmt or "end" not in fmt or "text" not in fmt:
+                return []
+            src = AssSource(lines, fmt)
+        elif low.startswith("dialogue:") and src is not None:
+            fields = src.split(n)
+            if len(fields) < len(fmt):
+                continue
+            try:
+                start, end = _ass_ts(fields[src.start]), _ass_ts(fields[src.end])
+            except ValueError:
+                continue
+            raw = fields[fmt.index("text")]
+            # A drawing or a styled sign has no speech, but it is timed like the
+            # rest and has to move with it: kept, and left out of the matching.
+            text = "" if "\\p1" in raw else _ass_text(raw)
+            e = {"start": start, "end": end, "text": text, "_ass": (src, n)}
+            if not text:
+                e["mute"] = True
+            entries.append(e)
+    return entries
+
+
+def seconds_to_ass_ts(t: float) -> str:
+    cs = max(0, int(round(t * 100)))
+    h, r = divmod(cs, 360000)
+    m, r = divmod(r, 6000)
+    return f"{h}:{m:02d}:{r // 100:02d}.{r % 100:02d}"
+
+
+def write_ass(path: str, entries: list[dict]) -> None:
+    """Write entries as .ass.  From an .ass input the file comes back with
+    only its Dialogue times (and which lines are kept) changed."""
+    ours = [e for e in entries if "_ass" in e]
+    if not ours:  # from SRT or VTT: a plain file with one style
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(
+                "[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\n\n"
+                "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, "
+                "SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, "
+                "StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
+                "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+                "Style: Default,Arial,64,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,"
+                "0,0,0,0,100,100,0,0,1,3,1,2,40,40,40,1\n\n"
+                "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, "
+                "MarginV, Effect, Text\n"
+            )
+            for e in entries:
+                text = e["text"].replace("\n", "\\N")
+                f.write(
+                    f"Dialogue: 0,{seconds_to_ass_ts(e['start'])},"
+                    f"{seconds_to_ass_ts(e['end'])},Default,,0,0,0,,{text}\n"
+                )
+        return
+    src = ours[0]["_ass"][0]
+    first_dialogue = next(
+        (
+            n
+            for n, ln in enumerate(src.lines)
+            if ln.strip().lower().startswith("dialogue:")
+        ),
+        len(src.lines),
+    )
+    new = []
+    for e in ours:
+        _, n = e["_ass"]
+        fields = src.split(n)
+        fields[src.start] = seconds_to_ass_ts(e["start"])
+        fields[src.end] = seconds_to_ass_ts(e["end"])
+        head = src.lines[n].split(":", 1)[0]
+        new.append(f"{head}: " + ",".join(fields))
+    out = []
+    for n, line in enumerate(src.lines):
+        if line.strip().lower().startswith("dialogue:"):
+            if n == first_dialogue:
+                out.extend(new)
+        else:
+            out.append(line)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+
+
 def parse_subtitle(path: str) -> list[dict]:
+    """Parse an SRT, VTT or ASS file into [{'start', 'end', 'text'}]."""
+    # A backup from `suba batch` is 'name.ass.unsynced': still an ASS file.
+    name = path[: -len(BACKUP_SUFFIX)] if path.endswith(BACKUP_SUFFIX) else path
+    if Path(name).suffix.lower() in ASS_EXTS:
+        return parse_ass(path)
+    return parse_srt_vtt(path)
+
+
+def parse_srt_vtt(path: str) -> list[dict]:
     """Parse SRT or VTT file into [{'start': float, 'end': float, 'text': str}]."""
     with open(path, encoding="utf-8-sig") as f:
         content = f.read()
@@ -167,6 +307,8 @@ def find_dialogue_region(entries: list[dict], duration: float) -> float:
 
 def media_duration(path: str) -> float | None:
     """Length of a media file in seconds, or None if ffprobe can't say."""
+    if Path(path).suffix.lower() in SUB_EXTS:
+        return None  # a reference subtitle file has no length of its own
     try:
         out = subprocess.run(
             [
@@ -720,8 +862,16 @@ def lang_from_filename(path: str) -> str | None:
     'movie.en.hi.srt' still resolve to English rather than to the 'hi' tag.
     """
     tokens = re.split(r"[._\-\s]+", Path(path).stem)
-    for tok in reversed(tokens[1:]):  # never treat the whole name as a code
-        tok = tok.lower()
+    for i in range(len(tokens) - 1, 0, -1):  # never treat the whole name as a code
+        # 'pt-BR' and 'zh_TW' are a language and a region: BR is not Breton.
+        if (
+            len(tokens[i]) == 2
+            and tokens[i].isupper()
+            and len(tokens[i - 1]) in (2, 3)
+            and normalize_lang(tokens[i - 1])
+        ):
+            continue
+        tok = tokens[i].lower()
         if not tok.isalpha() or len(tok) > 3:
             continue
         if tok in _NON_LANG_TAGS:
@@ -1643,6 +1793,102 @@ class FilmAudio:
             pass  # a cache that can't be written just isn't one
 
 
+TEXT_SUB_CODECS = {"subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"}
+
+
+def subtitle_tracks(video_path: str) -> list[dict]:
+    """The text subtitle tracks inside a video: [{'n', 'index', 'codec', 'lang', 'title'}].
+
+    `n` counts from 1 among the video's subtitle tracks, picture tracks (PGS,
+    VobSub) included, so it matches what a player shows.
+    """
+    import json
+
+    try:
+        out = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-select_streams", "s",
+                "-show_entries", "stream=index,codec_name:stream_tags=language,title",
+                "-of", "json", video_path,
+            ],
+            check=True, capture_output=True, text=True,
+            stdin=subprocess.DEVNULL, timeout=FFMPEG_STALL or None,
+        ).stdout  # fmt: skip
+        streams = json.loads(out).get("streams", [])
+    except (subprocess.SubprocessError, ValueError, OSError):
+        return []
+    tracks = []
+    for n, st in enumerate(streams, 1):
+        tags = st.get("tags") or {}
+        if st.get("codec_name") in TEXT_SUB_CODECS:
+            tracks.append(
+                {
+                    "n": n,
+                    "index": st["index"],
+                    "codec": st["codec_name"],
+                    "lang": normalize_lang(tags.get("language")) or "",
+                    "title": tags.get("title", ""),
+                }
+            )
+    return tracks
+
+
+def pick_track(tracks: list[dict], which: str | None, lang: str | None = None):
+    """The track asked for by number or language, else one in `lang`, else the first."""
+    if which:
+        if which.isdigit():
+            return next((t for t in tracks if t["n"] == int(which)), None)
+        want = normalize_lang(which)
+        return next((t for t in tracks if want and t["lang"] == want), None)
+    if lang:
+        match = [t for t in tracks if t["lang"] == lang]
+        if match:
+            return match[0]
+    return tracks[0] if tracks else None
+
+
+def extract_track(video_path: str, track: dict, folder: str) -> str:
+    """Write one embedded subtitle track to a file in `folder` and return it.
+
+    ASS and SSA come out as .ass with every style intact; the rest as SRT.
+    """
+    ext = ".ass" if track["codec"] in ("ass", "ssa") else ".srt"
+    out = os.path.join(folder, f"track{track['n']}{ext}")
+    subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", video_path,
+         "-map", f"0:{track['index']}", "-y", out],
+        check=True, stdin=subprocess.DEVNULL, timeout=FFMPEG_STALL or None,
+    )  # fmt: skip
+    return out
+
+
+class SubtitleFilm(FilmAudio):
+    """A reference subtitle track standing in for the film's audio.
+
+    Its lines say when people speak, exactly: the same speech masks the audio
+    gives, without decoding anything.  Everything downstream (shifts, frame
+    rates, cuts, drift) works as it does on a film.
+    """
+
+    def __init__(self, entries: list[dict]):
+        import numpy as np
+
+        keep = [entries[i] for i in spoken_lines(entries)]
+        end = max(e["end"] for e in keep) + 30.0
+        self.mask = _build_mask(
+            [(e["start"], e["end"]) for e in keep], 0.0, end, MASK_RESOLUTION
+        )
+        voice = _build_mask(
+            [(e["start"], e["end"]) for e in keep], 0.0, end, VOICE_RES
+        ).astype(np.uint8)
+        super().__init__(self.mask, voice)
+
+    def masks(self, lo: float, hi: float):
+        i = max(0, int(round(lo / MASK_RESOLUTION)))
+        j = int(round(hi / MASK_RESOLUTION))
+        return i * MASK_RESOLUTION, [("subtitle timing", self.mask[i:j])]
+
+
 class FilmNotes:
     """Small facts about a film worth not working out twice: the language
     Whisper heard, and what it transcribed from a given stretch."""
@@ -2545,6 +2791,9 @@ def seconds_to_vtt_ts(s: float) -> str:
 def write_subtitle(path: str, entries: list[dict]) -> None:
     """Write shifted entries to SRT or VTT, auto-detected from extension."""
     ext = Path(path).suffix.lower()
+    if ext in ASS_EXTS:
+        return write_ass(path, entries)
+    entries = [e for e in entries if e["text"]]  # a sign or drawing, from ASS
     with open(path, "w", encoding="utf-8") as f:
         if ext == ".vtt":
             f.write("WEBVTT\n\n")
@@ -2731,6 +2980,7 @@ def widen_search(args, entries: list[dict], found):
         refine=not args.no_refine,
         cuts=False,
         min_ratio=args.min_peak_ratio,
+        film=getattr(args, "reference_film", None),
     )
     # An answer inside the usual window was already turned down above.
     if _passes(args, wide) and abs(wide[0]) > args.max_shift:
@@ -2813,8 +3063,8 @@ def announce_cuts(parts) -> None:
     )
 
 
-VIDEO_EXTS = {".mkv", ".mp4", ".avi", ".mov", ".m4v", ".webm", ".ts", ".wmv"}
-SUB_EXTS = {".srt", ".vtt"}
+VIDEO_EXTS = {".mkv", ".mp4", ".m4v", ".mov", ".webm", ".avi", ".ts", ".m2ts", ".wmv"}
+SUB_EXTS = {".srt", ".vtt", *ASS_EXTS}
 BACKUP_SUFFIX = ".unsynced"
 
 
@@ -2856,11 +3106,37 @@ def batch(argv: list[str]) -> int:
         "option is passed through to suba.",
     )
     ap.add_argument("folder")
+    ap.add_argument(
+        "--lang",
+        metavar="LANG[,LANG]",
+        help="Only sync subtitles in these languages, read from the file name "
+        "('Film.fr.srt'); files whose language can't be told are left alone",
+    )
+    ap.add_argument(
+        "--exclude-lang",
+        metavar="LANG[,LANG]",
+        help="Leave subtitles in these languages alone",
+    )
     ap.add_argument("--dry-run", action="store_true", help="List pairs and stop")
     ap.add_argument(
         "--redo", action="store_true", help="Re-sync files that already have a backup"
     )
     args, passthrough = ap.parse_known_args(argv)
+
+    def langs(text, what):
+        out = set()
+        for name in (text or "").split(","):
+            if name.strip():
+                code = normalize_lang(name.strip())
+                if code is None:
+                    print(
+                        f"error: unknown language {name!r} in {what}", file=sys.stderr
+                    )
+                    sys.exit(1)
+                out.add(code)
+        return out
+
+    only, never = langs(args.lang, "--lang"), langs(args.exclude_lang, "--exclude-lang")
 
     root = Path(args.folder)
     if not root.is_dir():
@@ -2873,6 +3149,10 @@ def batch(argv: list[str]) -> int:
 
     fixed = skipped = failed = 0
     for sub, video in pairs:
+        lang = lang_from_filename(sub.name)
+        if (only and lang not in only) or (lang and lang in never):
+            skipped += 1
+            continue
         backup = sub.with_name(sub.name + BACKUP_SUFFIX)
         if backup.exists() and not args.redo:
             skipped += 1
@@ -2905,7 +3185,7 @@ def batch(argv: list[str]) -> int:
 
     print(
         f"\n{len(pairs)} subtitle files: {fixed} synced, {failed} left unchanged, "
-        f"{skipped} already done."
+        f"{skipped} skipped (already done, or not in the languages asked for)."
     )
     return 1 if failed and not fixed else 0
 
@@ -2918,8 +3198,12 @@ def main():
         description="suba — fix out-of-sync subtitles",
         epilog="To fix a whole library in place: suba batch FOLDER [options]",
     )
-    ap.add_argument("subtitle", help="Path to SRT or VTT subtitle file")
-    ap.add_argument("video", help="Path to video file")
+    ap.add_argument("subtitle", help="Path to an SRT, VTT or ASS subtitle file")
+    ap.add_argument(
+        "video",
+        help="Path to the video file, or to a subtitle file that is already in "
+        "sync, to line the first one up with instead of with the audio",
+    )
     ap.add_argument(
         "--duration",
         "-d",
@@ -2947,7 +3231,7 @@ def main():
         "--output",
         "-o",
         default=None,
-        help="Write fixed subtitles to this file (.srt or .vtt)",
+        help="Write fixed subtitles to this file (.srt, .vtt or .ass)",
     )
     ap.add_argument(
         "--audio-lang",
@@ -3020,6 +3304,20 @@ def main():
         f"disk 1 may be faster [default: {DECODE_JOBS}, your cores up to 8]",
     )
     ap.add_argument(
+        "--track",
+        metavar="N|LANG",
+        help="When the subtitles are inside a video (.mkv, .mp4 …): which of its "
+        "subtitle tracks, by number or language [default: the first, or the one "
+        "in --sub-lang]",
+    )
+    ap.add_argument(
+        "--reference-track",
+        metavar="N|LANG",
+        help="Line the subtitles up with this subtitle track inside the video "
+        "(by number or language, 'auto' for the first) instead of with its "
+        "audio. Nothing is decoded, so it takes a second or two",
+    )
+    ap.add_argument(
         "--no-pyav",
         action="store_true",
         help="decode the audio with the ffmpeg command line even when PyAV "
@@ -3039,6 +3337,52 @@ def main():
     DECODE_JOBS = max(1, args.jobs)
     USE_CACHE = not args.no_cache
     USE_PYAV = not args.no_pyav
+
+    # 0. Subtitles inside a video, and subtitles to line up with instead of audio
+    reference = None
+    scratch = None
+
+    def scratch_dir():
+        nonlocal scratch
+        if scratch is None:
+            scratch = tempfile.mkdtemp(prefix="suba-tracks-")
+            atexit.register(shutil.rmtree, scratch, ignore_errors=True)
+        return scratch
+
+    def embedded(video, which, lang, what):
+        tracks = subtitle_tracks(video)
+        pick = pick_track(tracks, which, lang)
+        if pick is None:
+            have = (
+                ", ".join(f"{t['n']}={t['lang'] or '?'}" for t in tracks)
+                or "no text subtitle tracks"
+            )
+            print(
+                f"error: {Path(video).name} has no {what} to use ({have}).",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        label = f"track {pick['n']} ({pick['lang'] or 'language unknown'}"
+        label += f", {pick['title']})" if pick["title"] else ")"
+        print(f"Using {what}: {label} of {Path(video).name}")
+        try:
+            return extract_track(video, pick, scratch_dir()), pick
+        except (subprocess.SubprocessError, OSError):
+            print(f"error: couldn't read {label}.", file=sys.stderr)
+            sys.exit(1)
+
+    if Path(args.subtitle).suffix.lower() in VIDEO_EXTS:
+        video_of_subs = args.subtitle
+        args.subtitle, pick = embedded(
+            video_of_subs, args.track, normalize_lang(args.sub_lang), "subtitle track"
+        )
+        if not args.sub_lang and pick["lang"]:
+            args.sub_lang = pick["lang"]
+    if Path(args.video).suffix.lower() in SUB_EXTS:
+        reference = args.video
+    elif args.reference_track:
+        which = None if args.reference_track.lower() == "auto" else args.reference_track
+        reference, _ = embedded(args.video, which, None, "reference track")
 
     # 1. Parse subtitles
     entries = parse_subtitle(args.subtitle)
@@ -3060,6 +3404,37 @@ def main():
         )
         args.all_entries, args.spoken = entries, spoken
         entries = [entries[i] for i in spoken]
+
+    if reference:
+        ref_entries = parse_subtitle(reference)
+        if len(ref_entries) < 10:
+            print(
+                "error: the reference has too few lines to line up with",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        print(
+            f"Lining up with {Path(args.video).name if reference == args.video else 'the reference track'} "
+            f"({len(ref_entries)} lines): comparing when people speak, so nothing is decoded"
+        )
+        args.video = reference
+        args.reference_film = SubtitleFilm(ref_entries)
+        # Another track's lines wander from this one's by up to half a second
+        # (that is how translations are timed), so following its unevenness, or
+        # sharpening on its line edges, would copy that wobble into the result.
+        args.no_refine = True
+        found = timing_alignment(
+            reference,
+            entries,
+            args.max_shift,
+            try_scales=not args.no_rescale,
+            refine=False,
+            cuts=not args.no_cuts,
+            min_ratio=args.min_peak_ratio,
+            film=args.reference_film,
+        )
+        report_timing(args, entries, found)
+        return
 
     # A track that stops a third of the way in is one disc of a multi-disc rip,
     # not a subtitle file for this film.  Aligning it would succeed on the part

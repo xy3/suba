@@ -93,6 +93,9 @@ def test_choose_strategy(audio, sub, expected):
         ("movie.en.hi.srt", "en"),
         ("Movie.2016.ger.forced.srt", "de"),
         ("movie.srt", None),
+        ("Film (2016).pt-BR.srt", "pt"),  # BR is Brazil, not Breton
+        ("Film.zh_TW.srt", "zh"),
+        ("Film.en.forced.srt", "en"),
     ],
 )
 def test_lang_from_filename(name, code):
@@ -769,3 +772,156 @@ def test_pyav_decoding_lines_up_with_ffmpeg(tmp_path, kind):
     # differ by one frame; but by the same amount wherever the read starts.
     assert max(abs(x) for x in lags) <= 1100, lags
     assert max(lags) - min(lags) <= 8, lags
+
+
+ASS_FILE = """[Script Info]
+Title: test
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize
+Style: Default,Arial,20
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,{\\i1}Hello, there{\\i0}\\Nsecond line
+Comment: 0,0:00:01.00,0:00:03.50,Default,,0,0,0,,a comment
+Dialogue: 0,0:00:05.00,0:00:07.00,Sign,,0,0,0,,{\\p1}m 0 0 l 10 10{\\p0}
+Dialogue: 0,0:01:05.00,0:01:07.25,Default,,0,0,0,,Text, with, commas
+"""
+
+
+def test_ass_comes_back_with_only_its_times_changed(tmp_path):
+    src = tmp_path / "a.ass"
+    src.write_text(ASS_FILE, encoding="utf-8")
+    entries = main.parse_subtitle(str(src))
+    assert [e["text"] for e in entries] == [
+        "Hello, there\nsecond line",
+        "",
+        "Text, with, commas",
+    ]
+    assert [bool(e.get("mute")) for e in entries] == [False, True, False]
+    many = [{"start": i, "end": i + 0.5, "text": "words"} for i in range(12)]
+    assert main.spoken_lines([*many, entries[1]]) == list(range(12))  # not the sign
+
+    moved = [{**e, "start": e["start"] + 10, "end": e["end"] + 10} for e in entries]
+    out = tmp_path / "b.ass"
+    main.write_subtitle(str(out), moved)
+    lines = out.read_text(encoding="utf-8").splitlines()
+    want = ASS_FILE.splitlines()
+    assert len(lines) == len(want)
+    assert lines[0:8] == want[0:8]  # header, styles, format: untouched
+    assert lines[12].startswith("Comment: 0,0:00:01.00")  # kept, not moved
+    assert (
+        lines[9]
+        == "Dialogue: 0,0:00:11.00,0:00:13.50,Default,,0,0,0,,{\\i1}Hello, there{\\i0}\\Nsecond line"
+    )
+    assert "0:00:15.00,0:00:17.00,Sign" in lines[10]
+    assert (
+        lines[11].endswith(",,Text, with, commas")
+        and "0:01:15.00,0:01:17.25" in lines[11]
+    )
+
+    # And as plain SRT: only the speech
+    srt = tmp_path / "c.srt"
+    main.write_subtitle(str(srt), moved)
+    assert len(main.parse_subtitle(str(srt))) == 2
+
+
+def test_srt_can_be_written_as_ass(tmp_path):
+    out = tmp_path / "x.ass"
+    main.write_subtitle(str(out), [{"start": 1.0, "end": 2.5, "text": "a\nb"}])
+    back = main.parse_subtitle(str(out))
+    assert [(e["start"], e["end"], e["text"]) for e in back] == [(1.0, 2.5, "a\nb")]
+
+
+@pytest.mark.parametrize("shift", [-23.4, 7.3, 118.0])
+def test_a_reference_subtitle_stands_in_for_the_audio(shift):
+    ref = _film_lines(n=900, seed=4)
+    wrong = [{**e, "start": e["start"] + shift, "end": e["end"] + shift} for e in ref]
+    found = main.timing_alignment(
+        "reference.srt",
+        wrong,
+        300.0,
+        verbose=False,
+        film=main.SubtitleFilm(ref),
+    )
+    diff, score, ratio, scale, _, parts, conflict, warp = found
+    assert len(parts) == 1 and conflict is None
+    assert parts[0][1] == pytest.approx(shift, abs=0.05)
+    assert scale == 1.0 and score > 0.8 and ratio > 2
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+def test_embedded_tracks_are_listed_picked_and_extracted(tmp_path):
+    import subprocess
+
+    en, fr = tmp_path / "en.srt", tmp_path / "fr.srt"
+    main.write_subtitle(str(en), [{"start": 1.0, "end": 2.0, "text": "Hello"}])
+    main.write_subtitle(str(fr), [{"start": 1.5, "end": 2.5, "text": "Bonjour"}])
+    video = tmp_path / "v.mkv"
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=5",
+            "-i", str(en), "-i", str(fr), "-map", "0", "-map", "1", "-map", "2",
+            "-c:a", "aac", "-c:s", "srt",
+            "-metadata:s:s:0", "language=eng", "-metadata:s:s:1", "language=fre",
+            str(video),
+        ],
+        check=True,
+    )  # fmt: skip
+    tracks = main.subtitle_tracks(str(video))
+    assert [(t["n"], t["lang"]) for t in tracks] == [(1, "en"), (2, "fr")]
+    assert main.pick_track(tracks, "fre")["n"] == 2
+    assert main.pick_track(tracks, "1")["n"] == 1
+    assert main.pick_track(tracks, None, "fr")["n"] == 2
+    assert main.pick_track(tracks, None, "de")["n"] == 1  # none in German: the first
+    assert main.pick_track(tracks, "de") is None
+    path = main.extract_track(str(video), tracks[1], str(tmp_path))
+    assert [e["text"] for e in main.parse_subtitle(path)] == ["Bonjour"]
+
+
+def test_batch_language_filters(tmp_path, capsys):
+    for name in [
+        "Film.mkv",
+        "Film.en.srt",
+        "Film.fr.srt",
+        "Film.ita.srt",
+        "Film.ass",
+        "Film.pt-BR.srt",
+    ]:
+        (tmp_path / name).write_text("")
+
+    def listed(*opts):
+        assert main.batch([str(tmp_path), "--dry-run", *opts]) == 0
+        out = capsys.readouterr().out
+        return sorted(
+            line.split("  ←→")[0].removeprefix("=== ")
+            for line in out.splitlines()
+            if line.startswith("=== ")
+        )
+
+    assert listed() == [
+        "Film.ass",
+        "Film.en.srt",
+        "Film.fr.srt",
+        "Film.ita.srt",
+        "Film.pt-BR.srt",
+    ]
+    assert listed("--lang", "fr,it") == [
+        "Film.fr.srt",
+        "Film.ita.srt",
+    ]  # 'ita' is Italian
+    assert listed("--lang", "pt") == ["Film.pt-BR.srt"]
+    assert listed("--exclude-lang", "en,fr") == [
+        "Film.ass",
+        "Film.ita.srt",
+        "Film.pt-BR.srt",
+    ]
+    with pytest.raises(SystemExit):
+        listed("--lang", "klingonese")
+
+
+def test_an_ass_backup_is_read_as_ass(tmp_path):
+    backup = tmp_path / "a.ass.unsynced"
+    backup.write_text(ASS_FILE, encoding="utf-8")
+    assert len(main.parse_subtitle(str(backup))) == 3
