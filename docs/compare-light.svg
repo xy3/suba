@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="992" height="546" viewBox="0 0 992 546" role="img" aria-label="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 8 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 18 s, ffsubsync 64 s, alass 73 s, lapse 17 s" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
+<svg xmlns="http://www.w3.org/2000/svg" width="992" height="546" viewBox="0 0 992 546" role="img" aria-label="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 2 s, ffsubsync 7 s, alass 5 s, lapse 2 s; Median time, 2-hour feature: suba 9 s, ffsubsync 68 s, alass 62 s, lapse 10 s" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14">
 <rect width="992" height="546" rx="6" fill="#ffffff"/>
 <text x="455.0" y="26" text-anchor="middle" font-weight="600" fill="#191919">suba</text>
 <text x="605.0" y="26" text-anchor="middle" font-weight="600" fill="#191919">ffsubsync</text>
@@ -90,24 +90,24 @@
 <text x="905.0" y="398.0" text-anchor="middle" fill="#0b0b0b">not sure</text>
 <line x1="12" x2="980" y1="408" y2="408" stroke="#e7e7e7"/>
 <text x="12" y="436.0" fill="#191919">Median time, 12-minute short</text>
-<rect x="383" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="455.0" y="436.0" text-anchor="middle" fill="#191919">8 s</text>
-<rect x="533" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="605.0" y="436.0" text-anchor="middle" fill="#191919">7 s</text>
-<rect x="683" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="755.0" y="436.0" text-anchor="middle" fill="#191919">7 s</text>
-<rect x="833" y="411" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="905.0" y="436.0" text-anchor="middle" fill="#191919" font-weight="600">4 s</text>
+<rect x="383" y="411" width="144" height="40" rx="4" fill="#257de0"/>
+<text x="455.0" y="436.0" text-anchor="middle" fill="#ffffff">2 s</text>
+<rect x="533" y="411" width="144" height="40" rx="4" fill="#c93545"/>
+<text x="605.0" y="436.0" text-anchor="middle" fill="#ffffff">7 s</text>
+<rect x="683" y="411" width="144" height="40" rx="4" fill="#e8822a"/>
+<text x="755.0" y="436.0" text-anchor="middle" fill="#0b0b0b">5 s</text>
+<rect x="833" y="411" width="144" height="40" rx="4" fill="#257de0"/>
+<text x="905.0" y="436.0" text-anchor="middle" fill="#ffffff" font-weight="600">2 s</text>
 <line x1="12" x2="980" y1="454" y2="454" stroke="#e7e7e7"/>
 <text x="12" y="482.0" fill="#191919">Median time, 2-hour feature</text>
-<rect x="383" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="455.0" y="482.0" text-anchor="middle" fill="#191919">18 s</text>
-<rect x="533" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="605.0" y="482.0" text-anchor="middle" fill="#191919">64 s</text>
-<rect x="683" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="755.0" y="482.0" text-anchor="middle" fill="#191919">73 s</text>
-<rect x="833" y="457" width="144" height="40" rx="4" fill="#f2f2f2"/>
-<text x="905.0" y="482.0" text-anchor="middle" fill="#191919" font-weight="600">17 s</text>
+<rect x="383" y="457" width="144" height="40" rx="4" fill="#257de0"/>
+<text x="455.0" y="482.0" text-anchor="middle" fill="#ffffff" font-weight="600">9 s</text>
+<rect x="533" y="457" width="144" height="40" rx="4" fill="#c93545"/>
+<text x="605.0" y="482.0" text-anchor="middle" fill="#ffffff">68 s</text>
+<rect x="683" y="457" width="144" height="40" rx="4" fill="#c93545"/>
+<text x="755.0" y="482.0" text-anchor="middle" fill="#ffffff">62 s</text>
+<rect x="833" y="457" width="144" height="40" rx="4" fill="#257de0"/>
+<text x="905.0" y="482.0" text-anchor="middle" fill="#ffffff">10 s</text>
 <rect x="12" y="511" width="18" height="18" rx="4" fill="#257de0"/>
 <text x="21" y="525" text-anchor="middle" font-size="12" fill="#ffffff">✓</text>
 <text x="38" y="525" font-size="13" fill="#666666">all fixed, or a bad subtitle refused</text>

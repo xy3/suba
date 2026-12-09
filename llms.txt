@@ -8,6 +8,6 @@ Install: `pip install suba` (needs ffmpeg). Use: `suba subs.srt movie.mkv -o fix
 
 ## Docs
 - [README](https://github.com/xy3/suba/blob/main/README.md): install, use, flags, Docker, Bazarr
-- [How it compares](https://github.com/xy3/suba#how-it-compares): measured results against ffsubsync, alass and lapse, including where those are faster or better
+- [How it compares](https://github.com/xy3/suba#how-it-compares): measured results against other sync tools, including where those are faster or better
 - [Real-download benchmark](https://github.com/xy3/suba/blob/main/bench/real.md): 49 real OpenSubtitles downloads checked line by line
 - [Reference-subtitle benchmark](https://github.com/xy3/suba/blob/main/bench/reference.md): lining one subtitle up with another
