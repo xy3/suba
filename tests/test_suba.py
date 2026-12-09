@@ -2,6 +2,7 @@ import argparse
 import random
 import shutil
 import sys
+import wave
 from pathlib import Path
 
 import numpy as np
@@ -943,6 +944,35 @@ def test_batch_every_keeps_looking(tmp_path, monkeypatch):
     passes.clear()
     assert main.batch([str(tmp_path), "--dry-run", "--every", "1"]) == 0
     assert len(passes) == 1  # a dry run looks once and stops
+
+
+def test_hearing_a_film_in_parts_changes_nothing(tmp_path, monkeypatch):
+    import numpy as np
+
+    rng = np.random.default_rng(1)
+    rate, secs = main.VOICE_RATE, 230
+    n = rate * secs
+    loud = (
+        np.sin(np.arange(n) * 0.3)
+        * 6000
+        * (rng.random(n // 4000 + 1).repeat(4000)[:n] > 0.5)
+    ).astype(np.int16)
+    noise = rng.integers(-300, 300, n).astype(np.int16)
+    wav = tmp_path / "film.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((loud + noise).tobytes())
+    whole = main.FilmAudio.hear(str(wav))
+    monkeypatch.setattr(main, "_POOL_SIZE", 3)
+    pool = main._SPAWN.Pool(2)
+    try:
+        parts = main.FilmAudio.hear(str(wav), pool)
+    finally:
+        pool.terminate()
+    assert np.array_equal(whole.envelope, parts.envelope)
+    assert np.array_equal(whole.voice, parts.voice)
 
 
 def test_an_ass_backup_is_read_as_ass(tmp_path):

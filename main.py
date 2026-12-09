@@ -527,21 +527,17 @@ def _pyav_piece(video_path, rate, start_s, length_s, out_path) -> None:
             box.seek(int((start_s + zero) / st.time_base), stream=st, backward=True)
         else:
             first = False  # from the very start nothing is dropped or padded
-        rs = av.AudioResampler(format="s16", layout="mono", rate=rate)
+        # Big output frames: far fewer calls from Python than one per codec frame.
+        rs = av.AudioResampler(
+            format="s16", layout="mono", rate=rate, frame_size=max(rate, 4096)
+        )
 
-        def take(frames, t0=start_s):
-            nonlocal have, first, drop
+        def take(frames):
+            nonlocal have, drop
             for fr in frames:
                 if fr is None:
                     continue
                 a = fr.to_ndarray().reshape(-1).copy()  # the frame reuses its buffer
-                if first:
-                    first = False
-                    lead = int(round((start_s - t0) * rate))
-                    if lead > 0:
-                        drop = lead  # the seek landed early: skip to the start
-                    else:
-                        a = np.concatenate((np.zeros(-lead, np.int16), a))
                 if drop:
                     cut = min(drop, len(a))
                     a, drop = a[cut:], drop - cut
@@ -550,10 +546,19 @@ def _pyav_piece(video_path, rate, start_s, length_s, out_path) -> None:
 
         for pkt in box.demux(st):
             for fr in pkt.decode():
-                if fr.pts is None:
-                    take(rs.resample(fr))
-                else:
-                    take(rs.resample(fr), float(fr.pts * st.time_base) - zero)
+                if first and fr.pts is not None:
+                    # Where the first decoded frame sits tells how far the seek
+                    # landed from `start_s`: skip that lead-in, or pad if late.
+                    first = False
+                    lead = int(
+                        round((start_s - (float(fr.pts * st.time_base) - zero)) * rate)
+                    )
+                    if lead > 0:
+                        drop = lead
+                    elif lead < 0:
+                        chunks.append(np.zeros(-lead, np.int16))
+                        have += -lead
+                take(rs.resample(fr))
             if want is not None and have >= want:
                 break
         take(rs.resample(None))
@@ -1228,8 +1233,12 @@ SPEECH_FRACTION = 0.40
 PEAK_GUARD = 15.0
 
 
-def _speech_envelope(path: str, res: float):
-    """Speech-band energy per frame, in dB. Read in chunks; None if unusable."""
+def _speech_envelope(path: str, res: float, first: int = 0, count: int | None = None):
+    """Speech-band energy per frame, in dB. Read in chunks; None if unusable.
+
+    `first` and `count` pick a stretch of frames, for hearing a film in parts;
+    left out, it is the whole file, and None if that is too short to judge.
+    """
     import numpy as np
 
     try:
@@ -1243,8 +1252,13 @@ def _speech_envelope(path: str, res: float):
         if not rate or total <= 0:
             return None
         size = max(1, int(round(res * rate)))
-        count = total // size
-        if count < 40:
+        whole = count is None
+        if whole:
+            count = total // size
+            if count < 40:
+                return None
+        count = min(count, total // size - first)
+        if count <= 0:
             return None
 
         freq = np.fft.rfftfreq(size, 1.0 / rate)
@@ -1255,6 +1269,7 @@ def _speech_envelope(path: str, res: float):
 
         db = np.empty(count, dtype=np.float32)
         filled = 0
+        w.setpos(first * size)
         while filled < count:
             want = min(20000, count - filled)
             raw = np.frombuffer(w.readframes(want * size), dtype=np.int16)
@@ -1265,7 +1280,9 @@ def _speech_envelope(path: str, res: float):
             power = np.abs(np.fft.rfft(block, axis=1)) ** 2
             db[filled : filled + got] = 10 * np.log10(power[:, band].sum(axis=1) + 1e-6)
             filled += got
-    return db[:filled] if filled >= 40 else None
+    if whole:
+        return db[:filled] if filled >= 40 else None
+    return db[:filled]
 
 
 def _threshold_mask(feature, fraction: float = SPEECH_FRACTION):
@@ -1657,7 +1674,10 @@ def _voice_verdicts(chunks):
     return np.frombuffer(bytes(out), dtype=np.uint8).copy()
 
 
-def wav_chunks(path: str, frames_per_read: int = 1 << 20):
+def wav_chunks(
+    path: str, frames_per_read: int = 1 << 20, first: int = 0, count: int | None = None
+):
+    """The samples of a 16-bit mono WAV at VOICE_RATE, in chunks of bytes."""
     with wave.open(path) as w:
         if (
             w.getframerate() != VOICE_RATE
@@ -1665,7 +1685,10 @@ def wav_chunks(path: str, frames_per_read: int = 1 << 20):
             or w.getnchannels() != 1
         ):
             return
-        while chunk := w.readframes(frames_per_read):
+        w.setpos(first)
+        left = w.getnframes() - first if count is None else count
+        while left > 0 and (chunk := w.readframes(min(frames_per_read, left))):
+            left -= len(chunk) // 2
             yield chunk
 
 
@@ -1717,6 +1740,47 @@ def film_key(video_path: str) -> str | None:
     return h.hexdigest()[:32]
 
 
+_POOL_SIZE = 1
+
+
+def _envelope_part(wav_path: str, first: int, count: int):
+    return _speech_envelope(wav_path, MASK_RESOLUTION, first, count)
+
+
+def _start_envelope_parts(wav_path: str, pool):
+    """Hand the speech envelope to the pool in parts; None if it isn't worth it
+    (or the file isn't what we expect, and the plain way will say so)."""
+    if pool is None:
+        return None
+    try:
+        with wave.open(wav_path) as w:
+            rate, total = w.getframerate(), w.getnframes()
+        count = total // max(1, int(round(MASK_RESOLUTION * rate)))
+        parts = min(_POOL_SIZE, count // 2000)
+        if parts < 2:
+            return None
+        edges = [count * i // parts for i in range(parts + 1)]
+        return [
+            pool.apply_async(_envelope_part, (wav_path, x, y - x))
+            for x, y in zip(edges, edges[1:])
+        ]
+    except Exception:
+        return None
+
+
+def hearing_pool():
+    """Processes to hear a film in parts, started early so they are ready (and
+    have imported numpy) when the audio is. None if there is only one core."""
+    global _POOL_SIZE
+    if DECODE_JOBS < 2:
+        return None
+    _POOL_SIZE = DECODE_JOBS
+    try:
+        return _SPAWN.Pool(_POOL_SIZE)
+    except (OSError, ValueError):
+        return None
+
+
 class FilmAudio:
     """The speech envelope and voice track of a whole film, from 0:00.
 
@@ -1751,11 +1815,25 @@ class FilmAudio:
         return _usable_voice(self.voice[i:j])
 
     @classmethod
-    def hear(cls, wav_path: str):
-        db = _speech_envelope(wav_path, MASK_RESOLUTION)
+    def hear(cls, wav_path: str, pool=None):
+        """Measure a film's audio.  With a pool of processes the speech
+        envelope is measured in parts while webrtcvad, which has to hear the
+        film in order, runs alongside it."""
+        import numpy as np
+
+        jobs = _start_envelope_parts(wav_path, pool)
+        voice = _voice_verdicts(wav_chunks(wav_path))
+        db = None
+        if jobs:
+            try:
+                parts = [j.get(timeout=max(60.0, FFMPEG_STALL or 0)) for j in jobs]
+                if all(p is not None for p in parts):
+                    db = np.concatenate(parts)
+            except Exception:  # a pool that fails just means doing it here
+                db = None
         if db is None:
-            return None
-        return cls(db, _voice_verdicts(wav_chunks(wav_path)))
+            db = _speech_envelope(wav_path, MASK_RESOLUTION)
+        return None if db is None else cls(db, voice)
 
     @classmethod
     def load(cls, key: str):
@@ -1969,20 +2047,24 @@ class FilmReader:
     def _listen(self):
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             wav = tmp.name
+        pool = None
         try:
             with self._lock:
                 if self._stopped:
                     return None
                 self._decode = Decode(self.video_path, VOICE_RATE, wav)
+            pool = hearing_pool()  # starts importing while the audio is decoded
             if not self._decode.wait():
                 return None
-            film = FilmAudio.hear(wav)
+            film = FilmAudio.hear(wav, pool)
             # A stall may have been the network share, not the file: hearing
             # only part of the film is fine for this run, not for the next.
             if film is not None and self.key and not self._decode.stalled:
                 film.save(self.key)
             return film
         finally:
+            if pool is not None:
+                pool.terminate()
             if os.path.exists(wav):
                 os.unlink(wav)
 
