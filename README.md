@@ -387,7 +387,7 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-dark.svg">
-  <img alt="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 8 s, ffsubsync 7 s, alass 7 s, lapse 4 s; Median time, 2-hour feature: suba 18 s, ffsubsync 64 s, alass 73 s, lapse 17 s" src="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-light.svg">
+  <img alt="Ordinary shifts and PAL drift, 8 languages (16): suba 16, ffsubsync 16, alass 4, lapse 16; Off by a minute or more (9): suba 9, ffsubsync 0, alass 4, lapse 9; Music as loud as the dialogue, or louder (4): suba 4, ffsubsync 2, alass 0, lapse 4; Scenes cut from the video, one or two (8): suba 8, ffsubsync 0, alass 2, lapse 4, refused 3; Four TV ad breaks, recorded or broadcast (4): suba 4, ffsubsync 0, alass 1, lapse 0, refused 4; Two discs&#x27; subtitles in one file (1): suba 1, ffsubsync 0, alass 0, lapse 1; Another film&#x27;s subtitles (5): suba refused 5, ffsubsync wrong file ×5, alass wrong file ×3 couldn&#x27;t read 2, lapse refused 5; Half a subtitle file, &quot;CD1&quot; (1): suba refused file incomplete, ffsubsync synced half no warning, alass wrong file, lapse refused not sure; Median time, 12-minute short: suba 2 s, ffsubsync 7 s, alass 5 s, lapse 2 s; Median time, 2-hour feature: suba 9 s, ffsubsync 68 s, alass 62 s, lapse 10 s" src="https://raw.githubusercontent.com/xy3/suba/main/docs/compare-light.svg">
 </picture>
 
 <details>
@@ -403,22 +403,21 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 | Two discs' subtitles in one file (1) | 1 | 0 | 0 | 1 |
 | Another film's subtitles (5) | refused 5 | wrong file ×5 | wrong file ×3, couldn't read 2 | refused 5 |
 | Half a subtitle file, "CD1" (1) | refused, file incomplete | synced half, no warning | wrong file | refused, not sure |
-| Median time, 12-minute short | 8 s | 7 s | 7 s | 4 s |
-| Median time, 2-hour feature | 18 s | 64 s | 73 s | 17 s |
+| Median time, 12-minute short | 2 s | 7 s | 5 s | 2 s |
+| Median time, 2-hour feature | 9 s | 68 s | 62 s | 10 s |
 
 </details>
 
-The times here are higher than the 9 s above because these are the hard cases (cuts,
-ad breaks, drift), which take longer to check than a plain shift. They were also timed
-before the latest speed-up and not rerun, so lapse still shows ahead here; on Charade's
-real downloads suba is now ahead (above).
+These times come from one sitting on a quiet machine, with every tool run on every case.
+They match the real-download times above even though these are the hard cases (cuts,
+ad breaks, drift).
 
 Every case, line by line, is in [bench/others.md](bench/others.md). Reading it
 honestly:
 
 - **lapse is the closest.** It matched suba on every ordinary, long and loud
-  case and refused every wrong subtitle. It is faster: 17 s against suba's 18 s
-  on a feature film, and twice as fast on the short one. Charade's own Spanish track is unevenly timed, about 0.7 s early for the
+  case and refused every wrong subtitle. On speed the two are level: 10 s against suba's 9 s
+  on a feature film, and 2 s each on the short one. Charade's own Spanish track is unevenly timed, about 0.7 s early for the
   first hour, right for the next half hour, and 0.45 s early after that
   (aligning each part on its own confirms it; the English and French tracks,
   split the same way, agree within 0.15 s). Both lapse and suba now follow the
