@@ -482,6 +482,8 @@ Whisper's model between runs.
 
 On Unraid, search Community Applications for suba.
 
+<p align="center"><img alt="suba in Unraid Community Applications: Apps, search for suba, Install. It mounts your media folder read-write and runs batch /media --every 24." src="https://raw.githubusercontent.com/xy3/suba/main/docs/unraid.svg" width="720"></p>
+
 ## Bazarr
 
 Bazarr can run suba on every subtitle it downloads. In *Settings → Subtitles →

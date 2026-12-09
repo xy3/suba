@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" height="300" role="img" aria-label="suba in Unraid Community Applications: search for suba, press Install. It watches your media folder, fixes subtitles in place and keeps the originals as .unsynced.">
+<rect width="900" height="300" rx="16" fill="#0d1117"/>
+<rect x="0.5" y="0.5" width="899" height="299" rx="16" fill="none" stroke="#30363d"/>
+<g transform="translate(40,40) scale(1.1)"><rect width="128" height="128" rx="28" fill="#257de0"/><rect x="24.0" y="38.0" width="6" height="12" rx="3.0" fill="#fff"/><rect x="33.6" y="31.0" width="6" height="26" rx="3.0" fill="#fff"/><rect x="43.2" y="25.0" width="6" height="38" rx="3.0" fill="#fff"/><rect x="52.8" y="34.0" width="6" height="20" rx="3.0" fill="#fff"/><rect x="62.4" y="29.0" width="6" height="30" rx="3.0" fill="#fff"/><rect x="72.0" y="37.0" width="6" height="14" rx="3.0" fill="#fff"/><rect x="24" y="76" width="56" height="12" rx="6" fill="#fff"/><rect x="52" y="98" width="56" height="12" rx="6" fill="#fff" opacity=".3"/><path d="M46 104h-16m0 0l6-5m-6 5l6 5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".9"/></g>
+<text x="200" y="82" font-family="system-ui,-apple-system,Segoe UI,DejaVu Sans,sans-serif" font-size="40" font-weight="700" fill="#f0f6fc">suba</text>
+<text x="200" y="116" font-family="system-ui,-apple-system,Segoe UI,DejaVu Sans,sans-serif" font-size="19" fill="#9da7b3">Fixes out-of-sync subtitles, in any language.</text>
+<text x="200" y="150" font-family="system-ui,-apple-system,Segoe UI,DejaVu Sans,sans-serif" font-size="19" fill="#3b9bff" font-weight="600">On Unraid: Apps → search “suba” → Install</text>
+<line x1="40" y1="190" x2="860" y2="190" stroke="#30363d"/>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,DejaVu Sans Mono,monospace" font-size="16" fill="#c9d1d9">
+<text x="40" y="224" fill="#9da7b3">Media</text><text x="170" y="224">/mnt/user/media  →  /media   (read-write)</text>
+<text x="40" y="252" fill="#9da7b3">Cache</text><text x="170" y="252">/mnt/user/appdata/suba  →  /cache</text>
+<text x="40" y="280" fill="#9da7b3">Command</text><text x="170" y="280">batch /media --every 24</text>
+</g>
+</svg>
