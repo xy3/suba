@@ -118,7 +118,11 @@ def table(out):
         # red beyond that; the fastest is in bold.
         cells = [
             (
-                "good" if t[n] <= best * 1.25 else "medium" if t[n] <= best * 2.5 else "bad",
+                "good"
+                if t[n] <= best * 1.25
+                else "medium"
+                if t[n] <= best * 2.5
+                else "bad",
                 [f"{t[n]:.0f} s"],
                 t[n] == best,
             )
