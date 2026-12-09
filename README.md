@@ -534,3 +534,41 @@ Your subtitle text is never rewritten, only re-timed.
 Much of suba's recent development — the cross-language alignment, the
 benchmark and the library mode — was done with the help of an AI coding
 agent, reviewed and released by the maintainer.
+
+## FAQ
+
+### Why are my subtitles out of sync with my video?
+
+Almost always because they were made for a different release of the film: another cut, another frame rate (a PAL DVD runs about 4% fast), a TV recording with ad breaks in, or a version with a scene added or removed. The words are right; the timing belongs to some other file. suba listens to your video, works out when people are talking and moves the subtitles to match.
+
+### How do I fix subtitles that start in sync and drift later?
+
+Run `suba subs.srt movie.mkv -o fixed.srt`. suba tests for PAL/NTSC speed conversions and follows slow drift or uneven timing stretch by stretch, so lines at the end land as well as lines at the start. See [Subtitles that drift](#subtitles-that-drift).
+
+### How do I fix subtitles when scenes were cut, or the video has ad breaks?
+
+The same command. suba looks for the points where the offset jumps and gives each stretch its own offset. See [Recut releases](#recut-releases) and [TV recordings and ad breaks](#tv-recordings-and-ad-breaks).
+
+### Can I sync subtitles in a different language from the one spoken?
+
+Yes. It works from when people speak, not from what they say, so French subtitles on an English film work. See [Different languages](#different-languages).
+
+### How do I fix every subtitle in a Jellyfin, Plex or Kodi library at once?
+
+`suba batch /media/movies` finds each subtitle next to its video, syncs it in place and keeps the original as `*.unsynced`. There is a [Docker image](#docker) and a [Bazarr](#bazarr) setup. Use `--lang` and `--exclude-lang` to pick languages.
+
+### Does it work with .ass files or subtitles inside an .mkv?
+
+Yes. `.ass` files come back with their styles, fonts and signs untouched, and only the line times change. Subtitle tracks inside a video can be read, and a track or another subtitle file can be the thing you line up with. See [Subtitles inside a video, and .ass](#subtitles-inside-a-video-and-ass).
+
+### What if I give it the wrong subtitles?
+
+suba refuses and leaves the file alone: another film's subtitles, or half of a two-disc pair, are reported instead of being "synced" into a mess. Every file it does change is backed up first in batch mode.
+
+### How is it different from ffsubsync or alass?
+
+ffsubsync and alass apply one offset (and a speed change) to the whole file. suba also handles cuts, ad breaks, drift and two discs in one file, and refuses wrong subtitles. The measured comparison, with every file and the scripts to rerun it, is in [How it compares](#how-it-compares); it also says where other tools are faster or better.
+
+### Do I need a GPU or Whisper?
+
+No. Without Whisper (`pip install suba`) it aligns on speech timing alone, which settles nearly every file. Whisper is used only when the timing leaves doubt, and only for subtitles in the language being spoken.

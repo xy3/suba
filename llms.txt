@@ -1,0 +1,13 @@
+# suba
+
+> suba is a command-line tool that fixes out-of-sync subtitles. It listens to the video, works out when people are talking, and re-times SRT, VTT and ASS subtitle files to match, including subtitles made for a different release or cut of a film, in any language. Open source (Apache-2.0), Python, installable with pip.
+
+Typical uses: subtitles that start in sync and drift, subtitles for a PAL DVD (25 vs 23.976 fps), a different cut with scenes removed or added, TV recordings with ad breaks, two discs' subtitles in one file, and whole Jellyfin, Plex, Kodi or Bazarr libraries. It refuses to change a file when it is not sure, for example another film's subtitles.
+
+Install: `pip install suba` (needs ffmpeg). Use: `suba subs.srt movie.mkv -o fixed.srt`. Whole library: `suba batch /media/movies`. Docker: `ghcr.io/xy3/suba`.
+
+## Docs
+- [README](https://github.com/xy3/suba/blob/main/README.md): install, use, flags, Docker, Bazarr
+- [How it compares](https://github.com/xy3/suba#how-it-compares): measured results against ffsubsync, alass and lapse, including where those are faster or better
+- [Real-download benchmark](https://github.com/xy3/suba/blob/main/bench/real.md): 49 real OpenSubtitles downloads checked line by line
+- [Reference-subtitle benchmark](https://github.com/xy3/suba/blob/main/bench/reference.md): lining one subtitle up with another
