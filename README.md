@@ -352,7 +352,7 @@ tool ran with its default settings:
 | Off by one offset (18): fixed | **18** | 17 | 17 | 17 |
 | Drifting or uneven (8): lines landing right | **94%** | 68% | 76% | 91% |
 | Already in sync (23): left alone | **23** | 22 | 8 | 22 |
-| Median time, Charade (2 h) | 11 s | 64 s | 59 s | **8 s** |
+| Median time, Charade (2 h) | **9 s** | 64 s | 59 s | 11 s |
 
 A file counts as fixed when its lines land within half a second as well as its
 own timing allows. The drifting and uneven files are where the tools differ:
@@ -362,7 +362,7 @@ suba's 81%), and both refused one whose timing is too uneven to fix. Every
 file, with its release name and each tool's score, is in
 [bench/real.md](bench/real.md).
 
-lapse is still faster (8 s against 11 s on Charade). suba reads the speech timing of the whole film first, and only turns to Whisper when that leaves any doubt: on 47 of the 49 files it didn't, which took the median from 36 s down to 16 s, and decoding the audio in-process took it to 11 s.
+On Charade, suba is the faster of the two: 9 s against lapse's 11 s, timed one after the other on the same files ([bench/speed.py](bench/speed.py)). ffsubsync and alass were timed in an earlier run. suba reads the speech timing of the whole film first, and only turns to Whisper when that leaves any doubt: on 47 of the 49 files it didn't, which took the median from 36 s down to 9 s.
 
 ### Broken on purpose
 
@@ -408,8 +408,10 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 
 </details>
 
-The times here are higher than the 11 s above because these are the hard cases (cuts,
-ad breaks, drift), which take longer to check than a plain shift.
+The times here are higher than the 9 s above because these are the hard cases (cuts,
+ad breaks, drift), which take longer to check than a plain shift. They were also timed
+before the latest speed-up and not rerun, so lapse still shows ahead here; on Charade's
+real downloads suba is now ahead (above).
 
 Every case, line by line, is in [bench/others.md](bench/others.md). Reading it
 honestly:
@@ -477,6 +479,8 @@ docker run --rm -v /media/movies:/media -v suba-cache:/cache \
 
 ffmpeg, Whisper and a CPU-only PyTorch are inside. The cache volume keeps
 Whisper's model between runs.
+
+On Unraid, search Community Applications for suba.
 
 ## Bazarr
 
