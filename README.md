@@ -24,12 +24,12 @@ It works in any language, from when people speak. When that leaves any doubt and
 ![suba fixing German subtitles that drift against an English film](https://raw.githubusercontent.com/xy3/suba/main/docs/demo.gif)
 
 On 49 real subtitle downloads from OpenSubtitles, suba got more lines right than
-ffsubsync, alass or lapse ([details](#how-it-compares)). The difference is in
+ffsubsync or alass, and more than the other sync tools I tried ([details](#how-it-compares)). The difference is in
 files like this one, which drift by under a second over the film:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xy3/suba/main/docs/drift-dark.svg">
-  <img alt="A real English subtitle download for Charade that drifts 0.9 s over the film, synced by four tools. ffsubsync, alass and lapse each apply one offset, so their lines go from about 0.2 s early at the start to 0.8 s late at the end; 82%, 71% and 76% of lines land within half a second. suba follows the drift and stays flat, with 98% of lines within half a second." src="https://raw.githubusercontent.com/xy3/suba/main/docs/drift-light.svg">
+  <img alt="A real English subtitle download for Charade that drifts 0.9 s over the film, synced by three tools. ffsubsync and alass each apply one offset, so their lines go from about 0.2 s early at the start to 0.8 s late at the end; 82% and 71% of lines land within half a second. suba follows the drift and stays flat, with 98% of lines within half a second." src="https://raw.githubusercontent.com/xy3/suba/main/docs/drift-light.svg">
 </picture>
 
 ## Install

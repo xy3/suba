@@ -24,7 +24,7 @@ import main as suba  # noqa: E402
 
 DOCS = HERE.parent / "docs"
 FILE = "real/charade/en-718618.srt"
-OTHERS = ("ffsubsync", "alass", "lapse")
+OTHERS = ("ffsubsync", "alass")
 STEP = 5  # minutes per median
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
