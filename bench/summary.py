@@ -114,7 +114,16 @@ def table(out):
     for title, part in (("12-minute short", "short"), ("2-hour feature", "features")):
         t = {n: statistics.median(r[n]["secs"] for r in out[part]) for n in TOOLS}
         best = min(t.values())
-        cells = [("time", [f"{t[n]:.0f} s"], t[n] == best) for n in TOOLS]
+        # Blue within a quarter of the fastest, orange up to 2.5 times slower,
+        # red beyond that; the fastest is in bold.
+        cells = [
+            (
+                "good" if t[n] <= best * 1.25 else "medium" if t[n] <= best * 2.5 else "bad",
+                [f"{t[n]:.0f} s"],
+                t[n] == best,
+            )
+            for n in TOOLS
+        ]
         body.append((f"Median time, {title}", cells))
     return body
 
@@ -181,9 +190,10 @@ def svg(body, theme):
                 f'<rect x="{x + gap}" y="{y + gap}" width="{col_w - 2 * gap}" '
                 f'height="{row_h - 2 * gap}" rx="4" fill="{fill}"/>'
             )
-            if status in ICON:
+            timing = len(c) > 2  # a time cell: no tick, the fastest in bold
+            if status in ICON and not timing:
                 lines = [f"{ICON[status]} {lines[0]}", *lines[1:]]
-            weight = ' font-weight="600"' if status == "time" and c[2] else ""
+            weight = ' font-weight="600"' if timing and c[2] else ""
             first = y + row_h / 2 + 5 - 8 * (len(lines) - 1)
             for k, line in enumerate(lines):
                 out.append(

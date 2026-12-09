@@ -408,7 +408,7 @@ Blues spliced in, and its track cut and pasted as two discs would be.
 
 </details>
 
-These times come from one sitting on a quiet machine, with every tool run on every case.
+In the two time rows, blue is within a quarter of the fastest tool, orange up to 2.5 times slower and red slower than that; the fastest is in bold. These times come from one sitting on a quiet machine, with every tool run on every case.
 They match the real-download times above even though these are the hard cases (cuts,
 ad breaks, drift).
 
