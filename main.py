@@ -3119,6 +3119,13 @@ def batch(argv: list[str]) -> int:
     )
     ap.add_argument("--dry-run", action="store_true", help="List pairs and stop")
     ap.add_argument(
+        "--every",
+        type=float,
+        metavar="HOURS",
+        help="Keep running and look for new subtitles every HOURS hours "
+        "(for a container that should stay up)",
+    )
+    ap.add_argument(
         "--redo", action="store_true", help="Re-sync files that already have a backup"
     )
     args, passthrough = ap.parse_known_args(argv)
@@ -3142,6 +3149,19 @@ def batch(argv: list[str]) -> int:
     if not root.is_dir():
         print(f"error: {root} is not a folder", file=sys.stderr)
         return 1
+    if args.every is not None and args.every <= 0:
+        print("error: --every needs a number of hours above 0", file=sys.stderr)
+        return 1
+    if args.every and not args.dry_run:
+        while True:
+            _batch_pass(args, root, only, never, passthrough)
+            print(f"\nLooking again in {args.every:g} h.", flush=True)
+            time.sleep(args.every * 3600)
+    return _batch_pass(args, root, only, never, passthrough)
+
+
+def _batch_pass(args, root, only, never, passthrough):
+    """One look over the library: sync what has no backup yet."""
     pairs = find_pairs(root)
     if not pairs:
         print("No subtitle/video pairs found.")

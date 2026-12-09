@@ -921,6 +921,30 @@ def test_batch_language_filters(tmp_path, capsys):
         listed("--lang", "klingonese")
 
 
+def test_batch_every_keeps_looking(tmp_path, monkeypatch):
+    passes = []
+    monkeypatch.setattr(main, "_batch_pass", lambda *a: passes.append(a) or 0)
+
+    class Stop(Exception):
+        pass
+
+    waits = []
+
+    def sleep(seconds):
+        waits.append(seconds)
+        if len(waits) == 2:
+            raise Stop
+
+    monkeypatch.setattr(main.time, "sleep", sleep)
+    with pytest.raises(Stop):
+        main.batch([str(tmp_path), "--every", "0.5"])
+    assert len(passes) == 2 and waits == [1800, 1800]
+    assert main.batch([str(tmp_path), "--every", "0"]) == 1
+    passes.clear()
+    assert main.batch([str(tmp_path), "--dry-run", "--every", "1"]) == 0
+    assert len(passes) == 1  # a dry run looks once and stops
+
+
 def test_an_ass_backup_is_read_as_ass(tmp_path):
     backup = tmp_path / "a.ass.unsynced"
     backup.write_text(ASS_FILE, encoding="utf-8")
