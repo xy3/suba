@@ -465,8 +465,8 @@ suba batch /media/movies
 Finds every subtitle file sitting next to its video (`Film (2016).en.srt` beside
 `Film (2016).mkv`, the way Jellyfin, Plex and Kodi name them), syncs each one in
 place, and keeps the original as `Film (2016).en.srt.unsynced`. Files that
-already have a backup are skipped, so running it again — from cron, say — only
-touches what's new. A file suba isn't sure about is left exactly as it was.
+already have a backup are skipped unless the subtitle has been replaced since, so
+running it again — from cron, say — only touches what's new. A file suba isn't sure about is left exactly as it was.
 `--dry-run` lists the pairs; `--lang fr,de` syncs only subtitles in those languages (read from the file name), `--exclude-lang en` leaves some alone. `--every 24` keeps suba running and looks again every 24 hours, so a container can stay up and fix new subtitles as they arrive. Any other flag is passed through to suba.
 
 ## Docker
