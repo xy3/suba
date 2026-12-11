@@ -9,6 +9,7 @@ import functools
 import hashlib
 import importlib.util
 import io
+import json
 import multiprocessing
 import os
 import re
@@ -3178,7 +3179,8 @@ def batch(argv: list[str]) -> int:
     """`suba batch DIR [suba options]`: fix every subtitle in a library, in place.
 
     Each original is kept as '<name>.unsynced' and a subtitle that already has
-    a backup is skipped, so re-running over a library only touches new files.
+    a backup is skipped unless it has been replaced since, so re-running over a
+    library only touches new files.
     Every pair runs in its own process: one bad file can't stop the rest.
     """
     ap = argparse.ArgumentParser(
@@ -3242,13 +3244,43 @@ def batch(argv: list[str]) -> int:
     return _batch_pass(args, root, only, never, passthrough)
 
 
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _written_record() -> Path:
+    # Not '*.json': the cache prunes those.
+    return cache_dir() / "batch.written"
+
+
+def _load_written() -> dict:
+    """{subtitle path: digest of what batch last left there}."""
+    try:
+        return json.loads(_written_record().read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_written(written: dict) -> None:
+    record = _written_record()
+    try:
+        record.parent.mkdir(parents=True, exist_ok=True)
+        tmp = record.with_name(record.name + ".tmp")
+        tmp.write_text(json.dumps(written))
+        tmp.replace(record)
+    except OSError as e:
+        print(f"note: could not note what was synced ({e})", file=sys.stderr)
+
+
 def _batch_pass(args, root, only, never, passthrough):
-    """One look over the library: sync what has no backup yet."""
+    """One look over the library: sync what has no backup yet, or has been
+    replaced since batch synced it (Bazarr fetching a better one, say)."""
     pairs = find_pairs(root)
     if not pairs:
         print("No subtitle/video pairs found.")
         return 0
 
+    written = _load_written()
     fixed = skipped = failed = 0
     for sub, video in pairs:
         lang = lang_from_filename(sub.name)
@@ -3256,13 +3288,25 @@ def _batch_pass(args, root, only, never, passthrough):
             skipped += 1
             continue
         backup = sub.with_name(sub.name + BACKUP_SUFFIX)
-        if backup.exists() and not args.redo:
-            skipped += 1
-            continue
+        key = str(sub.resolve())
+        replaced = False
+        if backup.exists():
+            now = _digest(sub)
+            if key not in written:
+                # Synced before batch kept a record: take it as it is now.
+                if not args.dry_run:
+                    written[key] = now
+                    _save_written(written)
+            else:
+                # Not what batch wrote, and not the original put back by hand.
+                replaced = now != written[key] and now != _digest(backup)
+            if not (replaced or args.redo):
+                skipped += 1
+                continue
         print(f"\n=== {sub.relative_to(root)}  ←→  {video.name}", flush=True)
         if args.dry_run:
             continue
-        source = backup if backup.exists() else sub
+        source = backup if backup.exists() and not replaced else sub
         tmp = sub.with_name(sub.name + ".suba-tmp" + sub.suffix)
         code = subprocess.call(
             [
@@ -3277,8 +3321,10 @@ def _batch_pass(args, root, only, never, passthrough):
         )
         if code == 0 and tmp.exists():
             if source is sub:
-                sub.rename(backup)
+                sub.replace(backup)
             tmp.replace(sub)
+            written[key] = _digest(sub)
+            _save_written(written)
             fixed += 1
         else:
             tmp.unlink(missing_ok=True)

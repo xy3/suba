@@ -946,6 +946,46 @@ def test_batch_every_keeps_looking(tmp_path, monkeypatch):
     assert len(passes) == 1  # a dry run looks once and stops
 
 
+def test_batch_redoes_a_replaced_subtitle(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    (lib / "Film.mkv").write_text("")
+    srt = lib / "Film.en.srt"
+    backup = lib / "Film.en.srt.unsynced"
+    srt.write_text("first download")
+    synced = []
+
+    def run(cmd):  # stands in for the suba subprocess
+        source, out = Path(cmd[2]), Path(cmd[cmd.index("-o") + 1])
+        synced.append(source.read_text())
+        out.write_text("synced " + source.read_text())
+        return 0
+
+    monkeypatch.setattr(main.subprocess, "call", run)
+    main.batch([str(lib)])
+    main.batch([str(lib)])
+    assert synced == ["first download"]
+
+    srt.write_text("better download")  # Bazarr upgrades it
+    main.batch([str(lib), "--dry-run"])
+    assert len(synced) == 1
+    main.batch([str(lib), "--redo"])  # --redo must not bring the old one back
+    assert srt.read_text() == "synced better download"
+    assert backup.read_text() == "better download"
+
+    srt.write_text(backup.read_text())  # the original put back by hand: leave it
+    main.batch([str(lib)])
+    assert len(synced) == 2
+
+    # Synced before there was a record: left alone, then followed from there.
+    (tmp_path / "cache" / "suba" / "batch.written").unlink()
+    main.batch([str(lib)])
+    srt.write_text("third download")
+    main.batch([str(lib)])
+    assert synced[2:] == ["third download"]
+
+
 def test_hearing_a_film_in_parts_changes_nothing(tmp_path, monkeypatch):
     import numpy as np
 
