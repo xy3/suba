@@ -1181,7 +1181,10 @@ def consensus_offset(matches, try_scales: bool = True, scales=None):
         scales = FRAME_RATE_SCALES if try_scales else FRAME_RATE_SCALES[:1]
     best, rival = None, 0
     for label, scale in scales:
-        diffs = sorted((st * scale - vt, m) for m in matches for st, vt in [m[:2]])
+        diffs = sorted(
+            ((st * scale - vt, m) for m in matches for st, vt in [m[:2]]),
+            key=lambda item: item[0],
+        )
         groups = []
         for i, (d0, _) in enumerate(diffs):
             group = [x for x in diffs[i:] if x[0] - d0 <= AGREE_TOLERANCE]
