@@ -207,6 +207,18 @@ def test_consensus_needs_agreement():
     )
 
 
+def test_consensus_accepts_matches_with_equal_offsets():
+    # Two matching lines with the same subtitle and video time produce the
+    # same offset. Sorting the (diff, match) pairs must not compare the match
+    # payloads, which contain dicts that cannot be ordered.
+    first = (100.0, 98.0, 1.0, {"start": 100.0, "text": "one"}, {"start": 0, "text": ""})
+    second = (100.0, 98.0, 1.0, {"start": 100.5, "text": "two"}, {"start": 0, "text": ""})
+    others = [_match(t, t - 2.0) for t in (130, 170, 220)]
+    found = main.consensus_offset([first, second] + others, try_scales=False)
+    assert found is not None
+    assert found[0] == pytest.approx(2.0)
+
+
 def test_consensus_detects_pal_drift():
     pal = 23.976 / 25.0
     # A PAL track: subtitle times run 4% fast against the video.
