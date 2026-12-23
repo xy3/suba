@@ -2829,9 +2829,9 @@ def apply_warp(entries: list[dict], warp, scale: float) -> list[dict]:
         d = float(np.interp(e["start"] * scale, xs, ys))
         out.append(
             {
+                **e,
                 "start": e["start"] * scale - d,
                 "end": e["end"] * scale - d,
-                "text": e["text"],
             }
         )
     return out
@@ -2965,13 +2965,8 @@ def apply_parts(entries: list[dict], parts, scale: float = 1.0) -> list[dict]:
             start = e["start"] * scale - diff
             if start >= nxt:
                 continue
-            out.append(
-                {
-                    "start": start,
-                    "end": min(e["end"] * scale - diff, nxt),
-                    "text": e["text"],
-                }
-            )
+            # `**e` keeps what write_ass needs to put an .ass file's styles back.
+            out.append({**e, "start": start, "end": min(e["end"] * scale - diff, nxt)})
     return out
 
 
@@ -3215,6 +3210,12 @@ def batch(argv: list[str]) -> int:
     ap.add_argument(
         "--redo", action="store_true", help="Re-sync files that already have a backup"
     )
+    ap.add_argument(
+        "--retry",
+        action="store_true",
+        help="Try again files suba couldn't fix last time, even if nothing has changed "
+        "(otherwise they wait until the subtitle, the video, the options or suba change)",
+    )
     args, passthrough = ap.parse_known_args(argv)
 
     def langs(text, what):
@@ -3275,6 +3276,53 @@ def _save_written(written: dict) -> None:
         print(f"note: could not note what was synced ({e})", file=sys.stderr)
 
 
+def _failed_record() -> Path:
+    return cache_dir() / "batch.failed"
+
+
+def _load_failed() -> dict:
+    """{subtitle path: what the files and settings were when suba gave up}."""
+    try:
+        return json.loads(_failed_record().read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_failed(failed: dict) -> None:
+    record = _failed_record()
+    try:
+        record.parent.mkdir(parents=True, exist_ok=True)
+        tmp = record.with_name(record.name + ".tmp")
+        tmp.write_text(json.dumps(failed))
+        tmp.replace(record)
+    except OSError as e:
+        print(f"note: could not note which files failed ({e})", file=sys.stderr)
+
+
+def _suba_version() -> str:
+    try:
+        from importlib.metadata import version
+
+        return version("suba")
+    except Exception:
+        return "unknown"
+
+
+def _attempt(sub: Path, video: Path, passthrough) -> str:
+    """Everything that decides whether trying a file again could end differently:
+    the subtitle, the video, the settings, and suba itself."""
+    seen = video.stat()
+    parts = [
+        _digest(sub),
+        str(seen.st_size),
+        str(seen.st_mtime_ns),
+        " ".join(passthrough),
+        _suba_version(),
+        str(HAVE_WHISPER),
+    ]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
 def _batch_pass(args, root, only, never, passthrough):
     """One look over the library: sync what has no backup yet, or has been
     replaced since batch synced it (Bazarr fetching a better one, say)."""
@@ -3284,7 +3332,8 @@ def _batch_pass(args, root, only, never, passthrough):
         return 0
 
     written = _load_written()
-    fixed = skipped = failed = 0
+    gave_up = _load_failed()
+    fixed = skipped = failed = waiting = 0
     for sub, video in pairs:
         lang = lang_from_filename(sub.name)
         if (only and lang not in only) or (lang and lang in never):
@@ -3306,6 +3355,13 @@ def _batch_pass(args, root, only, never, passthrough):
             if not (replaced or args.redo):
                 skipped += 1
                 continue
+        try:
+            attempt = _attempt(sub, video, passthrough)
+        except OSError:
+            attempt = None
+        if attempt and gave_up.get(key) == attempt and not args.retry:
+            waiting += 1  # tried, couldn't fix, and nothing has changed since
+            continue
         print(f"\n=== {sub.relative_to(root)}  ←→  {video.name}", flush=True)
         if args.dry_run:
             continue
@@ -3328,16 +3384,26 @@ def _batch_pass(args, root, only, never, passthrough):
             tmp.replace(sub)
             written[key] = _digest(sub)
             _save_written(written)
+            if gave_up.pop(key, None) is not None:
+                _save_failed(gave_up)
             fixed += 1
         else:
             tmp.unlink(missing_ok=True)
             failed += 1
             print(f"    left unchanged: {sub.name}", flush=True)
+            if attempt:
+                gave_up[key] = attempt
+                _save_failed(gave_up)
 
     print(
         f"\n{len(pairs)} subtitle files: {fixed} synced, {failed} left unchanged, "
         f"{skipped} skipped (already done, or not in the languages asked for)."
     )
+    if waiting:
+        print(
+            f"{waiting} not tried again: suba couldn't fix them last time and nothing "
+            "has changed since. --retry tries them anyway."
+        )
     return 1 if failed and not fixed else 0
 
 

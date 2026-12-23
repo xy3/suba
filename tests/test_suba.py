@@ -211,8 +211,20 @@ def test_consensus_accepts_matches_with_equal_offsets():
     # Two matching lines with the same subtitle and video time produce the
     # same offset. Sorting the (diff, match) pairs must not compare the match
     # payloads, which contain dicts that cannot be ordered.
-    first = (100.0, 98.0, 1.0, {"start": 100.0, "text": "one"}, {"start": 0, "text": ""})
-    second = (100.0, 98.0, 1.0, {"start": 100.5, "text": "two"}, {"start": 0, "text": ""})
+    first = (
+        100.0,
+        98.0,
+        1.0,
+        {"start": 100.0, "text": "one"},
+        {"start": 0, "text": ""},
+    )
+    second = (
+        100.0,
+        98.0,
+        1.0,
+        {"start": 100.5, "text": "two"},
+        {"start": 0, "text": ""},
+    )
     others = [_match(t, t - 2.0) for t in (130, 170, 220)]
     found = main.consensus_offset([first, second] + others, try_scales=False)
     assert found is not None
@@ -998,6 +1010,48 @@ def test_batch_redoes_a_replaced_subtitle(tmp_path, monkeypatch):
     assert synced[2:] == ["third download"]
 
 
+def test_batch_does_not_retry_a_file_it_could_not_fix(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    video = lib / "Film.mkv"
+    video.write_text("")
+    srt = lib / "Film.en.srt"
+    srt.write_text("wrong subtitles")
+    tries = []
+    works = [False]
+
+    def run(cmd):  # stands in for the suba subprocess
+        tries.append(cmd)
+        if not works[0]:
+            return 1
+        Path(cmd[cmd.index("-o") + 1]).write_text("synced")
+        return 0
+
+    monkeypatch.setattr(main.subprocess, "call", run)
+    main.batch([str(lib)])
+    main.batch([str(lib)])
+    assert len(tries) == 1  # not again while nothing has changed
+    assert "not tried again" in capsys.readouterr().out
+    assert srt.read_text() == "wrong subtitles"
+
+    main.batch([str(lib), "--retry"])
+    assert len(tries) == 2
+
+    srt.write_text("a better download")  # a new subtitle gets its turn
+    main.batch([str(lib)])
+    assert len(tries) == 3
+
+    main.batch([str(lib), "-m", "small"])  # so do new settings
+    assert len(tries) == 4
+
+    monkeypatch.setattr(main, "_suba_version", lambda: "next")  # and a new suba
+    works[0] = True
+    main.batch([str(lib)])
+    assert len(tries) == 5 and srt.read_text() == "synced"
+    assert not main._load_failed()  # fixed: no longer on the list
+
+
 def test_hearing_a_film_in_parts_changes_nothing(tmp_path, monkeypatch):
     import numpy as np
 
@@ -1031,3 +1085,20 @@ def test_an_ass_backup_is_read_as_ass(tmp_path):
     backup = tmp_path / "a.ass.unsynced"
     backup.write_text(ASS_FILE, encoding="utf-8")
     assert len(main.parse_subtitle(str(backup))) == 3
+
+
+def test_ass_styles_survive_every_way_of_moving_lines(tmp_path):
+    src = tmp_path / "a.ass"
+    src.write_text(ASS_FILE, encoding="utf-8")
+    entries = main.parse_subtitle(str(src))
+    for name, moved in [
+        ("shift", main.apply_parts(entries, [(0, -10.0)])),
+        ("cut", main.apply_parts(entries, [(0, -10.0), (2, -12.0)])),
+        ("warp", main.apply_warp(entries, ([0.0, 100.0], [-10.0, -12.0]), 1.0)),
+    ]:
+        out = tmp_path / f"{name}.ass"
+        main.write_subtitle(str(out), moved)
+        text = out.read_text(encoding="utf-8")
+        assert "Style: Default,Arial,20" in text, name
+        assert ",Sign,,0,0,0,," in text, name
+        assert "Title: test" in text, name
