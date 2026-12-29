@@ -1,6 +1,8 @@
 import argparse
+import os
 import random
 import shutil
+import subprocess
 import sys
 import wave
 from pathlib import Path
@@ -1102,3 +1104,52 @@ def test_ass_styles_survive_every_way_of_moving_lines(tmp_path):
         assert "Style: Default,Arial,20" in text, name
         assert ",Sign,,0,0,0,," in text, name
         assert "Title: test" in text, name
+
+
+def test_srt_and_vtt_formatting_survives(tmp_path):
+    line = '<font color="#ffff00"><i>Hello</i></font> <b>you</b>'
+    srt = tmp_path / "a.srt"
+    srt.write_text(
+        f"1\n00:00:01,000 --> 00:00:02,000\n{line}\n\n"
+        "2\n00:01:01,000 --> 00:01:02,000\nplain\n\n"
+    )
+    entries = main.parse_subtitle(str(srt))
+    assert entries[0]["text"] == "Hello you"  # matching still sees plain text
+    for name, moved in [
+        ("shift", main.apply_parts(entries, [(0, -10.0)])),
+        ("cut", main.apply_parts(entries, [(0, -10.0), (1, -12.0)])),
+        ("warp", main.apply_warp(entries, ([0.0, 100.0], [-10.0, -12.0]), 1.0)),
+    ]:
+        out = tmp_path / f"{name}.srt"
+        main.write_subtitle(str(out), moved)
+        assert line in out.read_text(), name
+
+    # Tags the other format doesn't know are left out, the shared ones stay.
+    out = tmp_path / "b.vtt"
+    main.write_subtitle(str(out), entries)
+    assert "\n<i>Hello</i> <b>you</b>\n" in out.read_text()
+    vtt = tmp_path / "c.vtt"
+    vtt.write_text(
+        "WEBVTT\n\n00:01.000 --> 00:02.000\n<v Ann><i>Hi</i></v> <c.red>all</c>\n"
+    )
+    entries = main.parse_subtitle(str(vtt))
+    main.write_subtitle(str(out), entries)
+    assert "<v Ann><i>Hi</i></v> <c.red>all</c>" in out.read_text()
+    main.write_subtitle(str(srt), entries)
+    assert "\n<i>Hi</i> all\n" in srt.read_text()
+
+
+def test_openblas_keeps_to_one_thread_unless_told_otherwise():
+    code = "import main, os; print(os.environ['OPENBLAS_NUM_THREADS'])"
+    for given, want in [(None, "1"), ("4", "4")]:
+        env = {k: v for k, v in os.environ.items() if k != "OPENBLAS_NUM_THREADS"}
+        if given:
+            env["OPENBLAS_NUM_THREADS"] = given
+        got = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=Path(main.__file__).parent,
+        )
+        assert got.stdout.strip() == want, got.stderr

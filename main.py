@@ -24,6 +24,11 @@ import unicodedata
 import wave
 from pathlib import Path
 
+# numpy's OpenBLAS splits even tiny products over every core, and on a busy
+# machine with many of them the threads mostly wait for each other: a 2 ms step
+# took seconds.  Set before numpy is first imported; worker processes inherit it.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 # Importing Whisper loads torch, which takes a second or two, and most runs
 # never transcribe: it is only imported once it is needed.  Timing alignment
 # works without it; load_whisper() explains.
@@ -72,6 +77,19 @@ def ts_to_seconds(ts: str) -> float:
 def strip_tags(text: str) -> str:
     """Remove VTT/HTML-style tags like <c>, <v>, </c>, etc."""
     return re.sub(r"<[^>]+>", "", text)
+
+
+def styled_text(e: dict, ext: str) -> str:
+    """The entry's text as it goes into an .srt or .vtt file, formatting included.
+
+    Back into the format it came from, the text is exactly what was read.  Into
+    the other one, only the tags both know (italic, bold, underline) are kept."""
+    if "_raw" not in e:
+        return e["text"]
+    came_from, raw = e["_raw"]
+    if came_from == ext:
+        return raw
+    return re.sub(r"<(?!/?[ibu]>)[^>]+>", "", raw)
 
 
 # A cue that is only a sound ("[door slams]", "(laughs)") is for deaf and
@@ -243,6 +261,7 @@ def parse_srt_vtt(path: str) -> list[dict]:
     with open(path, encoding="utf-8-sig") as f:
         content = f.read()
 
+    kind = ".vtt" if content.startswith("WEBVTT") else ".srt"
     entries = []
     # Split on blank lines
     blocks = re.split(r"\n\s*\n", content.strip())
@@ -269,8 +288,11 @@ def parse_srt_vtt(path: str) -> list[dict]:
 
         start = ts_to_seconds(m.group(1).strip())
         end = ts_to_seconds(m.group(2).strip())
-        text = strip_tags("\n".join(lines[ts_idx + 1 :])).strip()
-        entries.append({"start": start, "end": end, "text": text})
+        raw = "\n".join(lines[ts_idx + 1 :]).strip()
+        e = {"start": start, "end": end, "text": strip_tags(raw).strip()}
+        if raw != e["text"]:
+            e["_raw"] = (kind, raw)  # for write_subtitle; matching uses the plain text
+        entries.append(e)
 
     return entries
 
@@ -2891,7 +2913,7 @@ def write_subtitle(path: str, entries: list[dict]) -> None:
             if ext == ".srt":
                 f.write(f"{i}\n")
             f.write(f"{ts_fn(e['start'])} --> {ts_fn(e['end'])}\n")
-            f.write(f"{e['text']}\n\n")
+            f.write(f"{styled_text(e, '.vtt' if ext == '.vtt' else '.srt')}\n\n")
 
 
 def fmt_time(s: float) -> str:
