@@ -1,0 +1,1094 @@
+[
+  {
+    "group": "Shift",
+    "case": "Tears of Steel, en: +7.3 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.060000000000002274,
+      "worst": 0.060000000000002274,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "PAL speed",
+    "case": "Tears of Steel, en: PAL, +1 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.06299999999998818,
+      "worst": 0.06300000000000239,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Tears of Steel, en: +5 s, drifts 0.9 s by the end",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.09300000000000352,
+      "worst": 0.21600000000000819,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Tears of Steel, en: +5 s, wanders 0.8 s either way",
+    "cuts": 0,
+    "score": {
+      "within": 0.618421052631579,
+      "median": 0.41950000000001353,
+      "worst": 0.8039999999999736,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Tears of Steel, en: 24 fps subtitles, 23.976 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.05500000000000682,
+      "worst": 0.056000000000011596,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Tears of Steel, en: 23.976 fps subtitles, 24 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.06499999999999773,
+      "worst": 0.06500000000005457,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, en: +5 s, then +12 s at 35%, +20 s at 65%",
+    "cuts": 1,
+    "score": {
+      "within": 0.6973684210526315,
+      "median": 0.07000000000000028,
+      "worst": 7.930000000000007,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, en: +5 s, then -4 s at 35%, +5 s at 65%",
+    "cuts": 0,
+    "score": {
+      "within": 0.7464788732394366,
+      "median": 0.060000000000002274,
+      "worst": 8.939999999999998,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, en: +3 s, then +12 s at 35%, +24 s at 65%",
+    "cuts": 0,
+    "score": {
+      "within": 0.2236842105263158,
+      "median": 3.9314999999999998,
+      "worst": 8.185000000000002,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, en: +20 s, then +14 s at 35%, +6 s at 65%",
+    "cuts": 1,
+    "score": {
+      "within": 0.6956521739130435,
+      "median": 0.16199999999997772,
+      "worst": 14.226999999999975,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Tears of Steel, en: +5 s, then +30 s at 35%, +60 s at 65%",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Tears of Steel, en: +60 s, then +35 s at 35%, +5 s at 65%",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Tears of Steel, en: +5 s, then +45 s at 35%, +10 s at 65%",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Sound starts late",
+    "case": "Tears of Steel, en: sound starts 14.1 s in, in sync, --jobs 1",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.060000000000002274,
+      "worst": 0.060000000000002274,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Sound starts late",
+    "case": "Tears of Steel, en: sound starts 14.1 s in, in sync, --jobs 2",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.060000000000002274,
+      "worst": 0.060000000000002274,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Sound starts late",
+    "case": "Tears of Steel, en: sound starts 14.1 s in, in sync, --jobs 4",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.060000000000002274,
+      "worst": 0.060000000000002274,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Shift",
+    "case": "Tears of Steel, de: +7.3 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.060000000000002274,
+      "worst": 0.060000000000002274,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "PAL speed",
+    "case": "Tears of Steel, de: PAL, +1 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.06299999999998818,
+      "worst": 0.06300000000000239,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Tears of Steel, de: +5 s, drifts 0.9 s by the end",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.09300000000000352,
+      "worst": 0.21600000000000819,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Tears of Steel, de: +5 s, wanders 0.8 s either way",
+    "cuts": 0,
+    "score": {
+      "within": 0.618421052631579,
+      "median": 0.41950000000001353,
+      "worst": 0.8039999999999736,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Tears of Steel, de: 24 fps subtitles, 23.976 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.05500000000000682,
+      "worst": 0.056000000000011596,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Tears of Steel, de: 23.976 fps subtitles, 24 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.06499999999999773,
+      "worst": 0.06500000000005457,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, de: +5 s, then +12 s at 35%, +20 s at 65%",
+    "cuts": 1,
+    "score": {
+      "within": 0.6973684210526315,
+      "median": 0.07000000000000028,
+      "worst": 7.930000000000007,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, de: +5 s, then -4 s at 35%, +5 s at 65%",
+    "cuts": 0,
+    "score": {
+      "within": 0.7464788732394366,
+      "median": 0.060000000000002274,
+      "worst": 8.939999999999998,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, de: +3 s, then +12 s at 35%, +24 s at 65%",
+    "cuts": 0,
+    "score": {
+      "within": 0.2236842105263158,
+      "median": 3.9314999999999998,
+      "worst": 8.185000000000002,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Tears of Steel, de: +20 s, then +14 s at 35%, +6 s at 65%",
+    "cuts": 1,
+    "score": {
+      "within": 0.6956521739130435,
+      "median": 0.16199999999997772,
+      "worst": 14.226999999999975,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Tears of Steel, de: +5 s, then +30 s at 35%, +60 s at 65%",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Tears of Steel, de: +60 s, then +35 s at 35%, +5 s at 65%",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Tears of Steel, de: +5 s, then +45 s at 35%, +10 s at 65%",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Shift",
+    "case": "Charade, en: +7.3 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.2899999999999636,
+      "worst": 0.2900000000008731,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "PAL speed",
+    "case": "Charade, en: PAL, +1 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.2929999999996653,
+      "worst": 0.2930000000005748,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Charade, en: +5 s, drifts 0.9 s by the end",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.27300000000013824,
+      "worst": 0.34799999999995634,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Charade, en: +5 s, wanders 0.8 s either way",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.24899999999979627,
+      "worst": 0.4280000000007931,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Charade, en: 24 fps subtitles, 23.976 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.29500000000007276,
+      "worst": 0.2960000000002765,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Charade, en: 23.976 fps subtitles, 24 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.29500000000007276,
+      "worst": 0.29500000000007276,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +5 s, then +12 s at 35%, +20 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9943977591036415,
+      "median": 0.2800000000002001,
+      "worst": 7.2400000000002365,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +5 s, then +12 s at 45%, +20 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.3099999999994907,
+      "worst": 0.3600000000005821,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +5 s, then -4 s at 35%, +5 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9971910112359551,
+      "median": 0.2800000000002001,
+      "worst": 8.769999999999982,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +5 s, then -4 s at 45%, +5 s at 60%",
+    "cuts": 0,
+    "score": {
+      "within": 0.8519298245614035,
+      "median": 0.2699999999999818,
+      "worst": 8.730000000000473,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +3 s, then +12 s at 35%, +24 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9943977591036415,
+      "median": 0.2800000000002001,
+      "worst": 9.230000000000018,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +3 s, then +12 s at 45%, +24 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.3099999999994907,
+      "worst": 0.3600000000005821,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +20 s, then +14 s at 35%, +6 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9922644163150492,
+      "median": 0.2800000000002001,
+      "worst": 7.720000000000255,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, en: +20 s, then +14 s at 45%, +6 s at 60%",
+    "cuts": 1,
+    "score": {
+      "within": 0.8510189739985945,
+      "median": 0.3099999999994907,
+      "worst": 8.3100000000004,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, en: +5 s, then +30 s at 35%, +60 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.2800000000002001,
+      "worst": 0.32000000000061846,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, en: +5 s, then +30 s at 45%, +60 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.3099999999994907,
+      "worst": 0.3600000000005821,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, en: +60 s, then +35 s at 35%, +5 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9907866761162296,
+      "median": 0.2800000000002001,
+      "worst": 30.3100000000004,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, en: +60 s, then +35 s at 45%, +5 s at 60%",
+    "cuts": 1,
+    "score": {
+      "within": 0.8532955350815025,
+      "median": 0.2999999999992724,
+      "worst": 30.300000000000182,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, en: +5 s, then +45 s at 35%, +10 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9894217207334274,
+      "median": 0.2699999999999818,
+      "worst": 35.32000000000062,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, en: +5 s, then +45 s at 45%, +10 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9901129943502824,
+      "median": 0.31999999999970896,
+      "worst": 35.32000000000062,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Sound starts late",
+    "case": "Charade, en: sound starts 14.1 s in, in sync, --jobs 1",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.2899999999999636,
+      "worst": 0.29000000000041837,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Sound starts late",
+    "case": "Charade, en: sound starts 14.1 s in, in sync, --jobs 2",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.3000000000001819,
+      "worst": 0.3000000000001819,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Sound starts late",
+    "case": "Charade, en: sound starts 14.1 s in, in sync, --jobs 4",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.3000000000001819,
+      "worst": 0.3000000000001819,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Shift",
+    "case": "Charade, fr: +7.3 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.09999999999990905,
+      "worst": 0.1000000000003638,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "PAL speed",
+    "case": "Charade, fr: PAL, +1 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.1069999999999709,
+      "worst": 0.10800000000017462,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Charade, fr: +5 s, drifts 0.9 s by the end",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.07500000000027285,
+      "worst": 0.12000000000000455,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Charade, fr: +5 s, wanders 0.8 s either way",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.14000000000010004,
+      "worst": 0.2820000000001528,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Charade, fr: 24 fps subtitles, 23.976 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.10500000000001819,
+      "worst": 0.10500000000047294,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Charade, fr: 23.976 fps subtitles, 24 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.10500000000001819,
+      "worst": 0.10500000000047294,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +5 s, then +12 s at 35%, +20 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9911958914159942,
+      "median": 0.09999999999990905,
+      "worst": 7.869999999999891,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +5 s, then +12 s at 45%, +20 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.10999999999989996,
+      "worst": 0.2800000000002001,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +5 s, then -4 s at 35%, +5 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9933823529411765,
+      "median": 0.11000000000001364,
+      "worst": 9.110000000000127,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +5 s, then -4 s at 45%, +5 s at 60%",
+    "cuts": 0,
+    "score": {
+      "within": 0.8522058823529411,
+      "median": 0.11000000000001364,
+      "worst": 9.110000000000127,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +3 s, then +12 s at 35%, +24 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.991929567131328,
+      "median": 0.11000000000001364,
+      "worst": 8.890000000000327,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +3 s, then +12 s at 45%, +24 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.10999999999989996,
+      "worst": 0.2800000000002001,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +20 s, then +14 s at 35%, +6 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9933823529411765,
+      "median": 0.11000000000001364,
+      "worst": 6.110000000000127,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Charade, fr: +20 s, then +14 s at 45%, +6 s at 60%",
+    "cuts": 1,
+    "score": {
+      "within": 0.8517699115044248,
+      "median": 0.10999999999989996,
+      "worst": 7.9099999999998545,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, fr: +5 s, then +30 s at 35%, +60 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.11000000000001364,
+      "worst": 0.13000000000010914,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, fr: +5 s, then +30 s at 45%, +60 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 1.0,
+      "median": 0.10999999999989996,
+      "worst": 0.2800000000002001,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, fr: +60 s, then +35 s at 35%, +5 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9985174203113417,
+      "median": 0.11000000000001364,
+      "worst": 29.920000000000073,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, fr: +60 s, then +35 s at 45%, +5 s at 60%",
+    "cuts": 1,
+    "score": {
+      "within": 0.8519615099925981,
+      "median": 0.10999999999989996,
+      "worst": 29.90000000000009,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, fr: +5 s, then +45 s at 35%, +10 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9992619926199262,
+      "median": 0.11000000000001364,
+      "worst": 35.13000000000011,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Charade, fr: +5 s, then +45 s at 45%, +10 s at 60%",
+    "cuts": 0,
+    "score": {
+      "within": 0.6285081240768094,
+      "median": 0.33999999999991815,
+      "worst": 38.498999999999796,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Shift",
+    "case": "Sita, pt: +7.3 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.049999999999954525,
+      "worst": 0.0500000000001819,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "PAL speed",
+    "case": "Sita, pt: PAL, +1 s",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.047000000000025466,
+      "worst": 0.04800000000068394,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Sita, pt: +5 s, drifts 0.9 s by the end",
+    "cuts": 0,
+    "score": {
+      "within": 0.9563318777292577,
+      "median": 0.2539999999999054,
+      "worst": 0.5750000000000028,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Drifts or wanders, no cut",
+    "case": "Sita, pt: +5 s, wanders 0.8 s either way",
+    "cuts": 0,
+    "score": {
+      "within": 0.512372634643377,
+      "median": 0.4760000000001128,
+      "worst": 2.426000000000002,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Sita, pt: 24 fps subtitles, 23.976 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.04500000000007276,
+      "worst": 0.04500000000007276,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "24 against 23.976 fps",
+    "case": "Sita, pt: 23.976 fps subtitles, 24 fps film",
+    "cuts": 0,
+    "score": {
+      "within": 1.0,
+      "median": 0.04500000000007276,
+      "worst": 0.04500000000007276,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +5 s, then +12 s at 35%, +20 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9854439592430859,
+      "median": 0.20000000000004547,
+      "worst": 8.25,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +5 s, then +12 s at 45%, +20 s at 60%",
+    "cuts": 1,
+    "score": {
+      "within": 0.7976710334788938,
+      "median": 0.29999999999972715,
+      "worst": Infinity,
+      "dropped": 2
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +5 s, then -4 s at 35%, +5 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9488304093567251,
+      "median": 0.25,
+      "worst": 9.25,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +5 s, then -4 s at 45%, +5 s at 60%",
+    "cuts": 0,
+    "score": {
+      "within": 0.8538011695906432,
+      "median": 0.03999999999996362,
+      "worst": 9.040000000000418,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +3 s, then +12 s at 35%, +24 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9854439592430859,
+      "median": 0.20000000000004547,
+      "worst": 12.25,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +3 s, then +12 s at 45%, +24 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9170305676855895,
+      "median": 0.10000000000013642,
+      "worst": 12.080000000000382,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +20 s, then +14 s at 35%, +6 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9604105571847508,
+      "median": 0.09999999999990905,
+      "worst": 7.650000000000091,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps under 15 s",
+    "case": "Sita, pt: +20 s, then +14 s at 45%, +6 s at 60%",
+    "cuts": 1,
+    "score": {
+      "within": 0.8514705882352941,
+      "median": 0.1999999999998181,
+      "worst": 7.800000000000182,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Sita, pt: +5 s, then +30 s at 35%, +60 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9548762736535662,
+      "median": 0.20000000000004547,
+      "worst": Infinity,
+      "dropped": 9
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Sita, pt: +5 s, then +30 s at 45%, +60 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9344978165938864,
+      "median": 0.05000000000006821,
+      "worst": Infinity,
+      "dropped": 4
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Sita, pt: +60 s, then +35 s at 35%, +5 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9477611940298507,
+      "median": 0.25,
+      "worst": 29.75,
+      "dropped": 0
+    },
+    "result": "wrong"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Sita, pt: +60 s, then +35 s at 45%, +5 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9611360239162929,
+      "median": 0.10000000000002274,
+      "worst": 30.070000000000164,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Sita, pt: +5 s, then +45 s at 35%, +10 s at 65%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9675036927621861,
+      "median": 0.20000000000004547,
+      "worst": 34.75,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Two cuts, jumps of 25 s or more",
+    "case": "Sita, pt: +5 s, then +45 s at 45%, +10 s at 60%",
+    "cuts": 2,
+    "score": {
+      "within": 0.9703264094955489,
+      "median": 0.10000000000002274,
+      "worst": 39.90000000000009,
+      "dropped": 0
+    },
+    "result": "right"
+  },
+  {
+    "group": "Another film's subtitles",
+    "case": "Night of the Living Dead's on Charade",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Another film's subtitles",
+    "case": "Night of the Living Dead's on Sita",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Another film's subtitles",
+    "case": "Charade's on Sita",
+    "cuts": 0,
+    "result": "refused"
+  },
+  {
+    "group": "Another film's subtitles",
+    "case": "Sita's on Charade",
+    "cuts": 0,
+    "result": "refused"
+  }
+]
