@@ -1400,6 +1400,16 @@ def _mask_candidates(db, res: float = MASK_RESOLUTION):
     return out
 
 
+def _fft_size(n: int) -> int:
+    """The smallest size of at least n that an FFT is quick at: 2^a, 3*2^a or 5*2^a."""
+    return min(
+        k << max(0, int(n - 1).bit_length() - k.bit_length() + up)
+        for k in (1, 3, 5)
+        for up in (0, 1)
+        if k << max(0, int(n - 1).bit_length() - k.bit_length() + up) >= n
+    )
+
+
 def _lag_scores(audio_mask, sub_mask):
     """Pearson correlation of the audio mask against every lag of the subtitles.
 
@@ -1422,7 +1432,9 @@ def _lag_scores(audio_mask, sub_mask):
     if n * lags <= 4_000_000:
         dot = np.correlate(sub_mask, audio_mask, mode="valid")
     else:
-        size = 1 << int(np.ceil(np.log2(n + total)))
+        # Room for the subtitles is enough: what wraps around lands before the
+        # first full overlap, which isn't read.
+        size = _fft_size(total)
         spectrum = np.fft.rfft(audio_mask[::-1], size) * np.fft.rfft(sub_mask, size)
         dot = np.fft.irfft(spectrum, size)[n - 1 : n - 1 + lags]
 
