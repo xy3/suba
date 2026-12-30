@@ -540,20 +540,21 @@ def _pyav_piece(video_path, rate, start_s, length_s, out_path) -> None:
     import numpy as np
 
     want = None if length_s is None else int(round(length_s * rate))
-    chunks, have, first, drop = [], 0, True, 0
+    chunks, have, drop = [], 0, 0
     with av.open(video_path) as box:
         st = box.streams.audio[0]
         # ffmpeg counts time from the container's start (a WebM whose audio
         # begins 20 ms in still has its first sample at 0), so do the same.
         zero = (box.start_time or 0) / 1e6
         if start_s > 0:
-            box.seek(int((start_s + zero) / st.time_base), stream=st, backward=True)
-        else:
-            first = False  # from the very start nothing is dropped or padded
-        # Big output frames: far fewer calls from Python than one per codec frame.
-        rs = av.AudioResampler(
-            format="s16", layout="mono", rate=rate, frame_size=max(rate, 4096)
-        )
+            try:
+                box.seek(int((start_s + zero) / st.time_base), stream=st, backward=True)
+            except av.error.FFmpegError:
+                # Before the first audio packet there may be no audio seek
+                # point. Seek on the container clock and let the PTS pad it.
+                box.seek(round((start_s + zero) * 1e6), backward=True)
+        rs = None
+        expected = start_s + zero
 
         def take(frames):
             nonlocal have, drop
@@ -569,22 +570,35 @@ def _pyav_piece(video_path, rate, start_s, length_s, out_path) -> None:
 
         for pkt in box.demux(st):
             for fr in pkt.decode():
-                if first and fr.pts is not None:
-                    # Where the first decoded frame sits tells how far the seek
-                    # landed from `start_s`: skip that lead-in, or pad if late.
-                    first = False
-                    lead = int(
-                        round((start_s - (float(fr.pts * st.time_base) - zero)) * rate)
+                pts = fr.time
+                # Ignore timestamp rounding. At a real discontinuity, flush
+                # the buffered samples before padding a gap or trimming an
+                # overlap, even if the seek landed before the gap.
+                if rs is None or (pts is not None and abs(pts - expected) > 0.1):
+                    if rs is not None:
+                        take(rs.resample(None))
+                    if pts is not None:
+                        expected = pts
+                        pos = round((pts - zero - start_s) * rate)
+                        drop = max(0, have - pos)
+                        if want is not None:
+                            pos = min(pos, want)
+                        if pos > have:
+                            chunks.append(np.zeros(pos - have, np.int16))
+                            have = pos
+                    # Big output frames keep the number of Python calls down.
+                    rs = av.AudioResampler(
+                        format="s16",
+                        layout="mono",
+                        rate=rate,
+                        frame_size=max(rate, 4096),
                     )
-                    if lead > 0:
-                        drop = lead
-                    elif lead < 0:
-                        chunks.append(np.zeros(-lead, np.int16))
-                        have += -lead
+                expected += fr.samples / fr.sample_rate
                 take(rs.resample(fr))
             if want is not None and have >= want:
                 break
-        take(rs.resample(None))
+        if rs is not None:
+            take(rs.resample(None))
     data = np.concatenate(chunks) if chunks else np.zeros(0, np.int16)
     if want is not None:
         data = data[:want]
@@ -755,7 +769,11 @@ def ffmpeg_pcm(video_path: str, rate: int, start_s: float = 0.0, duration_s=None
     # Seeking to 0 is not a no-op: in a file whose video starts a little after
     # its audio (common in WebM), ffmpeg lines up on the video and drops the
     # first ~80 ms of sound, skewing every timestamp.  Only seek when needed.
-    seek = ["-ss", str(start_s)] if start_s > 0 else []
+    # A video keyframe at the seek point can omit an audio packet that
+    # spans it. Decode a short lead-in and trim it on the output clock.
+    lead = min(OVERLAP, start_s)
+    seek = ["-ss", str(start_s - lead)] if start_s > lead else []
+    trim = ["-ss", str(lead)] if lead > 0 else []
     limit = ["-t", str(duration_s)] if duration_s is not None else []
     return [
         "ffmpeg",
@@ -763,10 +781,13 @@ def ffmpeg_pcm(video_path: str, rate: int, start_s: float = 0.0, duration_s=None
         "-v",
         "error",
         *seek,
-        *limit,
         "-i",
         video_path,
         "-vn",
+        "-af",
+        "aresample=async=1:first_pts=0",
+        *trim,
+        *limit,  # limit the output, including any leading silence
         "-ac",
         "1",
         "-ar",
@@ -1486,6 +1507,8 @@ FRAME_RATE_SCALES = (
     ("23.976 → 25 fps", 23.976 / 25.0),
     ("25 → 24 fps", 25.0 / 24.0),
     ("24 → 25 fps", 24.0 / 25.0),
+    ("24 → 23.976 fps", 24.0 / 23.976),
+    ("23.976 → 24 fps", 23.976 / 24.0),
 )
 
 
@@ -1605,23 +1628,58 @@ def timing_alignment(
                         print(f"  the cut shows on {best[5]}")
                     break
     # Many cuts (ad breaks): no offset fits enough of the film to show up in
-    # the whole-track search, so align it a few minutes at a time.  Only
-    # where suba would otherwise refuse.
-    if cuts and len(parts) == 1 and (best[1] < TIMING_THRESHOLD or conflict):
+    # the whole-track search, so align it a few minutes at a time.  That also
+    # finds a cut whose offset is within PEAK_GUARD of the winner, and tells a
+    # cut from a small speed difference: whatever fits the film best wins.
+    weak = len(parts) == 1 and (best[1] < TIMING_THRESHOLD or conflict)
+    if cuts and not (
+        len(parts) == 1
+        and conflict is None
+        and best[1] >= SURE_SCORE
+        and best[2] >= max(min_ratio, SURE_RATIO)
+        and _consistent_offset(best[6], lo, scaled, best[0], max_shift, min_ratio)
+    ):
         for alt in sorted(tried, key=lambda r: (r[3] != 1.0, -r[1])):
             if alt[3] != 1.0 and alt[3] != best[3]:
                 continue
             many = find_cuts_by_slices(
                 alt[6], lo, scaled_cache[alt[3]], max_shift, min_ratio
             )
-            if many is not None:
-                best, scaled, parts, conflict = alt, scaled_cache[alt[3]], many, None
-                if verbose:
-                    print(
-                        f"  no one offset fits; aligned a few minutes at a time "
-                        f"on {best[5]}"
+            if many is None:
+                continue
+            if not weak:
+                # A weaker detector may propose a cut, but it must improve
+                # the fit on the detector that won the whole-track search.
+                cut_fit = _total_fit(best[6], lo, scaled_cache[alt[3]], many)
+                if cut_fit <= _total_fit(best[6], lo, scaled, parts):
+                    continue
+                # A speed change and a cut can compete at different scales.
+                # Compare on one mask, in film time. A reference track can
+                # disprove a cut, but we never copy its wander into the file.
+                if len(parts) == 1 and (refine or isinstance(film, SubtitleFilm)):
+                    smooth = _smooth_alternative(
+                        film.voice_between(lo, hi),
+                        lo,
+                        entries,
+                        scaled_cache,
+                        best,
+                        alt,
+                        cut_fit,
+                        min_ratio,
                     )
-                break
+                    if smooth is not None:
+                        # Only choose the coarse result here. The refinement
+                        # below is still optional.
+                        best, scaled = smooth, scaled_cache[smooth[3]]
+                        parts = [(0, smooth[0])]
+                        continue
+            best, scaled, parts, conflict = alt, scaled_cache[alt[3]], many, None
+            if verbose:
+                print(
+                    f"  no one offset fits; aligned a few minutes at a time "
+                    f"on {best[5]}"
+                )
+            break
     warp = None
     if best[1] >= TIMING_THRESHOLD or len(parts) > 1:  # no polish for a refusal
         voice = film.voice_between(lo, hi) if refine else None
@@ -1722,7 +1780,7 @@ def wav_chunks(
 # What suba heard in a film, and the cache that keeps it
 # --------------------------------------------------------------------------- #
 
-CACHE_VERSION = 1  # bump when what is kept, or how it is measured, changes
+CACHE_VERSION = 3  # v2 could collapse gaps in the audio timestamps
 CACHE_MAX_BYTES = 512 << 20  # oldest entries go past this
 USE_CACHE = True  # --no-cache
 
@@ -1745,6 +1803,7 @@ def film_key(video_path: str) -> str | None:
         repr(
             (
                 CACHE_VERSION,
+                HAVE_AV and USE_PYAV and DECODE_JOBS > 1,
                 MASK_RESOLUTION,
                 VOICE_RES,
                 VAD_SAMPLE_RATE,
@@ -2271,6 +2330,46 @@ def _line_fits(mask, t0: float, entries, diff: float):
     return out
 
 
+def _total_fit(mask, t0: float, entries, parts) -> float:
+    """How well the parts fit the film, each cut paying its way."""
+    import numpy as np
+
+    mask = np.asarray(mask, dtype=np.float64)
+    ends = [i for i, _ in parts[1:]] + [len(entries)]
+    fits = np.concatenate(
+        [_line_fits(mask, t0, entries, d)[i:j] for (i, d), j in zip(parts, ends)]
+    )
+    penalty = CUT_GAIN * float(np.clip(fits, 0, None).sum()) / 4
+    return float(fits.sum()) - penalty * (len(parts) - 1)
+
+
+def _smooth_alternative(
+    voice, t0, entries, scaled_cache, best, alt, cut_fit, min_ratio
+):
+    """Does a continuous correction explain the proposed cut on either clock?"""
+    if voice is None:
+        return None
+    candidates = [best]
+    if alt[3] != best[3] and alt[1] >= TIMING_THRESHOLD and alt[2] >= min_ratio:
+        candidates.append(alt)
+    for candidate in candidates:
+        diff, scale = candidate[0], candidate[3]
+        scaled = scaled_cache[scale]
+        snapped = snap_to_voice(voice, t0, scaled, diff)
+        if snapped is not None:
+            diff = snapped[0]
+        diff, scale, warp, note = follow_film(voice, t0, scaled, diff, scale)
+        if note is None:
+            continue
+        if warp is not None:
+            smooth = apply_warp(entries, warp, scale)
+        else:
+            smooth = apply_parts(entries, [(0, diff)], scale)
+        if _total_fit(best[6], t0, smooth, [(0, 0.0)]) >= cut_fit:
+            return candidate
+    return None
+
+
 def _own_offset(
     mask, t0: float, entries, diff: float, max_shift: float, widen: float = 0.0
 ):
@@ -2591,6 +2690,22 @@ SLICE_MIN_RATIO = 1.2  # enough for a candidate: every part is checked later
 SLICE_PEAKS = 3  # candidates each window puts forward
 
 
+def _consistent_offset(mask, t0, entries, diff, max_shift, min_ratio):
+    """Skip the wider slice search only if every short window agrees."""
+    size = SLICE_MIN_LINES
+    if len(entries) < 2 * SLICE_LINES:
+        return True  # too short for the slice search
+    last = len(entries) - size
+    for i in [*range(0, last, size // 2), last]:
+        own = _own_offset(mask, t0, entries[i : i + size], diff, max_shift)
+        if (
+            not _stands_alone(own, diff, min_ratio)
+            or abs(own[0] - diff) > CUT_AGREE / 2
+        ):
+            return False
+    return True
+
+
 def find_cuts_by_slices(mask, t0: float, entries, max_shift: float, min_ratio):
     """Many cuts, found window by window: [(first_line, diff), ...] or None.
 
@@ -2732,7 +2847,9 @@ def _theil_sen(xs, ys):
     return statistics.median(y - b * x for x, y in zip(xs, ys)), b
 
 
-def piece_offsets(voice, t0: float, entries: list[dict], diff: float):
+def piece_offsets(
+    voice, t0: float, entries: list[dict], diff: float, window=DRIFT_WINDOW
+):
     """Each stretch of DRIFT_PIECE_LINES lines sharpened on its own.
 
     Returns (xs, ys): the stretch's middle on the subtitle clock, and the
@@ -2753,7 +2870,7 @@ def piece_offsets(voice, t0: float, entries: list[dict], diff: float):
         i, j = int((lo - t0) / VOICE_RES), int((hi - t0) / VOICE_RES)
         if j - i < 1000 or i >= len(voice):
             continue
-        got = snap_to_voice(voice[i:j], t0 + i * VOICE_RES, piece, diff, DRIFT_WINDOW)
+        got = snap_to_voice(voice[i:j], t0 + i * VOICE_RES, piece, diff, window)
         if got is not None:
             xs.append(statistics.median(e["start"] for e in piece))
             ys.append(got[0])
@@ -2823,6 +2940,21 @@ def follow_film(voice, t0: float, entries: list[dict], diff: float, scale: float
         return (*apply_drift(drift, diff, scale), None, note)
     warp = follow_wander(*pieces, diff)
     if warp is not None:
+        # A wandering track can leave the search window at either end.
+        # Instead of holding the nearest offset for a whole missing piece,
+        # measure the outer half around its neighbour, allowing twice the
+        # movement. Leave the existing warp alone if the peak is unclear.
+        xs, ys = warp
+        n = DRIFT_PIECE_LINES
+        if xs[0] > entries[n - 1]["start"]:
+            x, y = piece_offsets(voice, t0, entries[: n // 2], ys[0], 2 * DRIFT_WINDOW)
+            xs, ys = x + xs, y + ys
+        if xs[-1] < entries[-n]["start"]:
+            x, y = piece_offsets(
+                voice, t0, entries[-(n // 2) :], ys[-1], 2 * DRIFT_WINDOW
+            )
+            xs, ys = xs + x, ys + y
+        warp = xs, ys
         far = max(abs(y - diff) for y in warp[1])
         note = (
             f"uneven timing: some stretches sit up to {far:.2f} s off the rest; "
