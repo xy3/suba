@@ -124,7 +124,7 @@ def table(out):
                 if t[n] <= best * 2.5
                 else "bad",
                 [f"{t[n]:.0f} s"],
-                t[n] == best,
+                f"{t[n]:.0f}" == f"{best:.0f}",  # a tie on the chart is a tie
             )
             for n in TOOLS
         ]
