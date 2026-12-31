@@ -334,6 +334,10 @@ def write_markdown(path=HERE / "real.md"):
         "lines is the mean over the group's files, for the files each tool "
         "wrote.",
         "",
+        "The tools were timed on different days here.  `bench/speed.py` runs suba "
+        "and lapse in turn on the same Charade files: median 8 s for suba 0.8.5, "
+        "11 s for lapse.",
+        "",
     ]
     for g in GROUPS:
         if not by[g]:
