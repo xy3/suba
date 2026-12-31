@@ -1654,14 +1654,17 @@ def timing_alignment(
         for alt in sorted(tried, key=lambda r: (r[3] != 1.0, -r[1])):
             if alt[3] != 1.0 and alt[3] != best[3]:
                 continue
+            # With a confident whole-track answer, the detector that gave it
+            # is enough; the others only add time.
+            if not weak and alt[6] is not best[6]:
+                continue
             many = find_cuts_by_slices(
                 alt[6], lo, scaled_cache[alt[3]], max_shift, min_ratio
             )
             if many is None:
                 continue
             if not weak:
-                # A weaker detector may propose a cut, but it must improve
-                # the fit on the detector that won the whole-track search.
+                # The cut must fit better than the whole-track answer.
                 cut_fit = _total_fit(best[6], lo, scaled_cache[alt[3]], many)
                 if cut_fit <= _total_fit(best[6], lo, scaled, parts):
                     continue
@@ -2725,7 +2728,7 @@ def find_cuts_by_slices(mask, t0: float, entries, max_shift: float, min_ratio):
     the breaks left in, have five offsets.  No one offset fits most of the
     film, so the whole-track search finds nothing worth splitting.  Instead,
     overlapping windows of lines each suggest an offset, searched within
-    --max-shift of zero and of every offset found so far: the offsets may
+    --max-shift of zero and of the outermost offsets found so far: they may
     add up past --max-shift as long as no single jump does.  The cuts
     between those offsets are then placed together, line by line, and the
     answer is kept only if every part stands alone.
@@ -2756,6 +2759,8 @@ def find_cuts_by_slices(mask, t0: float, entries, max_shift: float, min_ratio):
         ]
         out = []
         for d in _track_peaks(mask[i0:i1], a0, shifted, max_shift, SLICE_PEAKS):
+            if any(abs(around + d - o) <= 0.1 for o in options + fresh):
+                continue  # already found
             again = _own_offset(mask, t0, run, around + d, max_shift)
             if (
                 again is not None
@@ -2776,7 +2781,8 @@ def find_cuts_by_slices(mask, t0: float, entries, max_shift: float, min_ratio):
         if not fresh:
             break
         options += fresh
-        centres = fresh
+        # Only the outermost new offsets extend the search any further out.
+        centres = sorted({min(fresh), max(fresh)})
     if len(options) < 2:
         return None
 
