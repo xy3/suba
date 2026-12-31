@@ -1432,3 +1432,16 @@ def test_consistent_windows_skip_slice_search(monkeypatch, scale):
     )
     assert found[3] == pytest.approx(scale)
     assert len(found[5]) == 1 and found[6] is None
+
+
+def test_lag_scores_match_a_direct_correlation():
+    rng = np.random.default_rng(3)
+    for n, total in [(9000, 21000), (12001, 24577), (5000, 32768)]:  # all by FFT
+        assert main._fft_size(total) >= total
+        audio = (rng.random(n) > 0.6).astype(float)
+        subs = (rng.random(total) > 0.6).astype(float)
+        got = main._lag_scores(audio, subs)
+        assert len(got) == total - n + 1
+        for lag in (0, 1, len(got) // 2, len(got) - 1):
+            want = np.corrcoef(audio, subs[lag : lag + n])[0, 1]
+            assert got[lag] == pytest.approx(want, abs=1e-9)
