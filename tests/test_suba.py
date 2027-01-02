@@ -1445,3 +1445,25 @@ def test_lag_scores_match_a_direct_correlation():
         for lag in (0, 1, len(got) // 2, len(got) - 1):
             want = np.corrcoef(audio, subs[lag : lag + n])[0, 1]
             assert got[lag] == pytest.approx(want, abs=1e-9)
+
+
+def test_a_decode_that_was_stopped_does_not_start_over(monkeypatch):
+    """Killing the workers must not look like PyAV failing to read the film."""
+
+    class Killed:
+        exitcode = -15
+
+        def is_alive(self):
+            return False
+
+        def join(self, timeout=None):
+            pass
+
+    def decode_again(*args, **kwargs):
+        raise AssertionError("decoded the film again after being stopped")
+
+    monkeypatch.setattr(main, "AudioStream", decode_again)
+    d = object.__new__(main.Decode)
+    d._streams, d._paths, d._procs, d._stopped = [], [], [Killed()], False
+    d.stop()
+    assert d.wait() is False
