@@ -50,6 +50,39 @@ def test_parse_vtt_with_short_timestamps(tmp_path):
     assert e[1]["text"] == "Short form."
 
 
+def test_text_after_a_blank_line_stays_in_its_cue(tmp_path):
+    p = tmp_path / "a.srt"
+    p.write_text(
+        "1\n00:00:01,000 --> 00:00:02,000\n<i>One</i>\n\nstill one\n\n"
+        "2\n\n00:00:03,000 --> 00:00:04,000\n\nTwo\n",
+        encoding="utf-8",
+    )
+    e = main.parse_subtitle(str(p))
+    assert [x["text"] for x in e] == ["One\nstill one", "Two"]
+    out = tmp_path / "out.srt"
+    main.write_subtitle(str(out), e)
+    assert "<i>One</i>\nstill one\n\n2\n" in out.read_text(encoding="utf-8")
+
+
+def test_vtt_notes_are_not_cue_text(tmp_path):
+    p = tmp_path / "a.vtt"
+    p.write_text(VTT.replace("\n01:03", "\nNOTE a comment\n\n01:03"), encoding="utf-8")
+    e = main.parse_subtitle(str(p))
+    assert [x["text"] for x in e] == ["Hello there.", "Short form."]
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "cp1251", "utf-8"])
+@pytest.mark.parametrize("ext", ["srt", "ass"])
+def test_text_keeps_its_bytes_whatever_the_encoding(tmp_path, encoding, ext):
+    text = {"cp1251": "Привет"}.get(encoding, "Grüße")
+    entries = [{"start": 1.0, "end": 2.0, "text": text}]
+    src, out = tmp_path / f"a.{ext}", tmp_path / f"out.{ext}"
+    main.write_subtitle(str(src), entries)
+    src.write_bytes(src.read_text(encoding="utf-8").encode(encoding))
+    main.write_subtitle(str(out), main.parse_subtitle(str(src)))
+    assert out.read_bytes() == src.read_bytes()
+
+
 @pytest.mark.parametrize("s", [0.0, 0.29, 3.3, 59.9995, 3599.999, 7384.123])
 def test_timestamps_round_trip(s):
     assert main.ts_to_seconds(main.seconds_to_srt_ts(s)) == pytest.approx(s, abs=6e-4)
