@@ -633,6 +633,7 @@ class Decode:
         jobs = DECODE_JOBS if jobs is None else jobs
         n = 1 if span is None else max(1, min(jobs, int(span // CHUNK_MIN)))
         self._streams, self._paths, self._procs = [], [], []
+        self._stopped = False
         if n == 1:
             cmd = ffmpeg_pcm(video_path, rate, start_s, duration_s)
             self._streams.append(AudioStream(cmd, wav_path, rate))
@@ -664,6 +665,7 @@ class Decode:
             self._streams.append(AudioStream(cmd, tmp.name, rate))
 
     def stop(self):
+        self._stopped = True  # before the decoders die, or wait() starts over
         for st in self._streams:
             st.stop()
         for p in self._procs:
@@ -686,9 +688,9 @@ class Decode:
         return ok
 
     def _cleanup(self):
+        # Both the reader and whoever stops it early clean up, maybe at once.
         for path in self._paths:
-            if os.path.exists(path):
-                os.unlink(path)
+            Path(path).unlink(missing_ok=True)
 
     def wait(self) -> bool:
         """Wait for all of it; True if there is audio to use."""
@@ -698,6 +700,8 @@ class Decode:
                     return self._stitch()
                 finally:
                     self._cleanup()
+            if self._stopped:
+                return False
             # PyAV couldn't read it (a codec it lacks, a file that won't seek):
             # ffmpeg decodes it in one go, as it always did.
             self._cleanup()
@@ -713,6 +717,8 @@ class Decode:
         self.stalled = any(st.stalled for st in self._streams)
         if len(self._streams) == 1:
             return oks[0]
+        if self._stopped:
+            return False
         try:
             # A stretch that failed outright (not a stall: those keep what they
             # read) means trouble with seeking in this file: decode it in one go.
