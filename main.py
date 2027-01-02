@@ -149,12 +149,17 @@ def _ass_text(raw: str) -> str:
     return raw.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", " ").strip()
 
 
+# Plenty of subtitles are not UTF-8.  Bytes that don't decode are carried through
+# as they are and written back the same: only the times need to be understood.
+KEEP_BYTES = "surrogateescape"
+
+
 def parse_ass(path: str) -> list[dict]:
     """Read the Dialogue lines of an .ass/.ssa file.
 
     Each entry keeps `_ass`, (the file, its line number), for write_ass.
     """
-    with open(path, encoding="utf-8-sig", errors="replace") as f:
+    with open(path, encoding="utf-8-sig", errors=KEEP_BYTES) as f:
         lines = f.read().splitlines()
     fmt, src, entries, in_events = None, None, [], False
     for n, line in enumerate(lines):
@@ -200,7 +205,7 @@ def write_ass(path: str, entries: list[dict]) -> None:
     only its Dialogue times (and which lines are kept) changed."""
     ours = [e for e in entries if "_ass" in e]
     if not ours:  # from SRT or VTT: a plain file with one style
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", errors=KEEP_BYTES) as f:
             f.write(
                 "[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\n\n"
                 "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, "
@@ -243,7 +248,7 @@ def write_ass(path: str, entries: list[dict]) -> None:
                 out.extend(new)
         else:
             out.append(line)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", errors=KEEP_BYTES) as f:
         f.write("\n".join(out) + "\n")
 
 
@@ -258,11 +263,19 @@ def parse_subtitle(path: str) -> list[dict]:
 
 def parse_srt_vtt(path: str) -> list[dict]:
     """Parse SRT or VTT file into [{'start': float, 'end': float, 'text': str}]."""
-    with open(path, encoding="utf-8-sig") as f:
+    with open(path, encoding="utf-8-sig", errors=KEEP_BYTES) as f:
         content = f.read()
 
     kind = ".vtt" if content.startswith("WEBVTT") else ".srt"
     entries = []
+
+    def add_text(e, more):
+        _, raw = e.get("_raw", (kind, e["text"]))
+        raw = f"{raw}\n{more}".strip()
+        e["text"] = strip_tags(raw).strip()
+        if raw != e["text"]:
+            e["_raw"] = (kind, raw)  # for write_subtitle; matching uses the plain text
+
     # Split on blank lines
     blocks = re.split(r"\n\s*\n", content.strip())
 
@@ -279,6 +292,10 @@ def parse_srt_vtt(path: str) -> list[dict]:
                 ts_idx = i
                 break
         if ts_idx is None:
+            # A blank line inside an .srt cue: the rest of its text.  In .vtt a
+            # block without times is a note or a style.
+            if kind == ".srt" and entries and not block.isdigit():
+                add_text(entries[-1], block)
             continue
 
         ts_line = lines[ts_idx]
@@ -288,11 +305,8 @@ def parse_srt_vtt(path: str) -> list[dict]:
 
         start = ts_to_seconds(m.group(1).strip())
         end = ts_to_seconds(m.group(2).strip())
-        raw = "\n".join(lines[ts_idx + 1 :]).strip()
-        e = {"start": start, "end": end, "text": strip_tags(raw).strip()}
-        if raw != e["text"]:
-            e["_raw"] = (kind, raw)  # for write_subtitle; matching uses the plain text
-        entries.append(e)
+        entries.append({"start": start, "end": end, "text": ""})
+        add_text(entries[-1], "\n".join(lines[ts_idx + 1 :]).strip())
 
     return entries
 
@@ -3058,7 +3072,7 @@ def write_subtitle(path: str, entries: list[dict]) -> None:
     if ext in ASS_EXTS:
         return write_ass(path, entries)
     entries = [e for e in entries if e["text"]]  # a sign or drawing, from ASS
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", errors=KEEP_BYTES) as f:
         if ext == ".vtt":
             f.write("WEBVTT\n\n")
             ts_fn = seconds_to_vtt_ts
@@ -3589,6 +3603,8 @@ def main():
     global FFMPEG_STALL, DECODE_JOBS, USE_CACHE, USE_PYAV
     if len(sys.argv) > 1 and sys.argv[1] == "batch":
         sys.exit(batch(sys.argv[2:]))
+    # A line that is not UTF-8 may be quoted in the output.
+    sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(
         description="suba — fix out-of-sync subtitles",
         epilog="To fix a whole library in place: suba batch FOLDER [options]",
